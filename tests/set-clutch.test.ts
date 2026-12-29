@@ -309,7 +309,9 @@ describe('the last round', () => {
   }
   it('names its checks and clocks on the card, and lists the missed ones he got to, three at most', async () => {
     const card = finalRound.limit!(5, PROFILES.cs2)!, names = Object.values(SETS).map(d => d.title)
-    for (const x of ['7 of 10 checks', 'within 2.5 s', '5 s or more to spare', 'listed after the round']) expect(card).toContain(x)
+    for (const x of ['7 of 10 checks, one for each skill except flashes', 'within 2.5 s', '5 s or more to spare', 'listed after the round']) expect(card).toContain(x)
+    // The ten checks and flashes are all the skills there are.
+    expect(names).toHaveLength(11)
     let early = 0, listed = 0
     for (const game of ['cs2', 'val'] as const) for (const orders of [undefined, finalRound.rookie, ...Object.values(finalRound.lazy)]) for (let i = 0; i < 6; i++) {
       const { result: r } = await playHeadless(finalRound, game, 5, 4000 + i * 17 + 1, orders), say = r.say!, missed = say.filter(f => f.startsWith('Not met, '))
