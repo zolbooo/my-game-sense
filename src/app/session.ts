@@ -433,7 +433,8 @@ export class Session {
     const left = (): SkillId[] => probesLeft(saved.probes, sets).filter(id => !broken.has(id))
     for (let id = left()[0]; id; id = left()[0]) {
       const def = sets[id]!, from = this.newest(), n = saved.probes.length + 1
-      const r = await this.play(def, DIAGNOSTIC_TIER, `Set ${n} of ${n - 1 + left().length}. Your levels come after the last one`)
+      const say = n === 1 ? `These sets are hard on purpose, to find your level. Losing most fights is normal, and ${LOST} losses in a row end a set.` : 'Your levels come after the last one'
+      const r = await this.play(def, DIAGNOSTIC_TIER, `Set ${n} of ${n - 1 + left().length}. ${say}`)
       if (!r) { broken.add(id); continue }
       saved.probes.push({ skill: id, share: r.share, also: r.also ?? {} })
       this.tell(def, DIAGNOSTIC_TIER, false, r, [], from)

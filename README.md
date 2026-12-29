@@ -26,7 +26,8 @@ On your own computer, a Claude agent can join as a [tutor](#the-tutor). The site
 | Second in | Trading for a team-mate |
 | Last one alive | Defusing, holding the bomb, and telling a fake defuse from a real one |
 
-Each has five tiers, from easy to hard. The range has bots that shoot back, and tutorials for counter-strafing and flashes.
+Each has five tiers, from easy to hard. The first five sets you play find your level. They are hard on purpose: losing most
+fights there is normal. The range has bots that shoot back, and tutorials for counter-strafing and flashes.
 
 ## Keys
 
