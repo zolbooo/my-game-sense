@@ -18,15 +18,22 @@ const LIMIT = -5, RATIO = 20
 const FAR_EAR = 7
 const PLAYER = 0
 const UNDERFOOT: Partial<Record<Material, Sample>> = { metal: 'step-metal', wood: 'step-wood', crate: 'step-wood' }
+/** A flash: level right next to the ear, metres at which it is gone, and rank. The pop is as loud as it can be from any side without passing the player's own shot. */
+const FLASH: Record<Extract<SimEvent, { type: 'flash' }>['what'], { gain: number; range: number; rank: number }> = {
+  throw: { gain: 0.28, range: 28, rank: 2 }, bounce: { gain: 0.36, range: 43, rank: 3 }, pop: { gain: 0.33, range: 70, rank: 4 },
+}
 
 interface Voice { src: AudioBufferSourceNode; rank: number; gain: number }
 interface Play { gain: number; at?: V3; rate?: number; delay?: number; /** Who keeps a voice when there are too many. Steps outrank shots. */ rank?: number; /** 0..1, how much treble the air has taken. */ air?: number; muffled?: boolean; /** -1 full left to 1 full right. */ side?: number; /** 0 beside or ahead, 1 straight behind. */ back?: number }
+
+/** Falls steadily from 1 to nothing at `range`, with half left after a bit more than a third of the way. */
+const fade = (d: number, range: number): number => Math.max(0, 1 - d / range) ** 1.53
 
 /** Level of a running step, 0..1. CS2 falls steadily to half at 10 m. Valorant is nearly flat and then stops. */
 export function stepLevel(p: GameProfile, d: number): number {
   const x = d / p.stepRange
   if (x >= 1) return 0
-  return p.id === 'cs2' ? (1 - x) ** 1.53 : (1 - 0.3 * x) * Math.min(1, (1 - x) / 0.06)
+  return p.id === 'cs2' ? fade(d, p.stepRange) : (1 - 0.3 * x) * Math.min(1, (1 - x) / 0.06)
 }
 
 export class Sound implements SoundApi {
@@ -111,6 +118,12 @@ export class Sound implements SoundApi {
         break
       }
       case 'dry': this.play('dry', { gain: 0.35 }); break
+      case 'flash': {
+        const { gain, range, rank } = FLASH[e.what], d = dist(sim.eye(), e.pos), rate = 0.96 + Math.random() * 0.08
+        if (own && e.what === 'throw') this.play('throw', { gain: 0.12, rate })
+        else this.place(e.what, sim, e.pos, gain * fade(d, range), { rate, rank, air: d / range })
+        break
+      }
       case 'cue':
         if (e.name === 'beep') { this.setBeeps = sim.time; this.beep(sim, e.pos) }
         else if (e.name === 'voice') this.play('voice', { gain: 0.3 })

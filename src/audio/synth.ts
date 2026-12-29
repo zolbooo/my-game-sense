@@ -100,6 +100,7 @@ const rifle = (p: Pad): Float32Array => p
 export type Sample =
   | `step-${Surface}` | 'shot' | 'far' | 'dry' | 'magOut' | 'magIn' | 'bolt' | 'flesh' | 'dink' | 'kill' | 'hurt' | 'death' | 'land'
   | 'plant' | 'defuse' | 'defuseStop' | 'beep' | 'boom' | 'voice' | 'good' | 'bad' | 'level' | 'click'
+  | 'throw' | 'bounce' | 'pop'
 
 /** Draw them all. More than one take where the ear would notice a repeat. */
 export function synth(rate: number): Record<Sample, Float32Array[]> {
@@ -145,5 +146,18 @@ export function synth(rate: number): Record<Sample, Float32Array[]> {
     bad: takes(1, 0.16, p => p.tone(0, 0.028, 1, 440).tone(0, 0.016, 0.3, 880).done(0.5)),
     level: takes(1, 0.7, p => p.tone(0, 0.06, 0.8, 660).tone(0.11, 0.06, 0.8, 880).tone(0.22, 0.11, 0.9, 990).done(0.55)),
     click: takes(1, 0.05, p => p.noise(0, 0.002, 0.6, 1500, 8000).tone(0, 0.007, 0.7, 1300).done(0.5)),
+    // A flash: the click of its lever and the swing of an arm.
+    throw: takes(2, 0.26, p => p.noise(0, 0.0015, 0.5, 2500, 9000).noise(0.004, 0.03, 1, 400, 1800, 0.035).done(0.7)),
+    // A small can that touches the floor twice. Higher than a head shot and over much sooner.
+    bounce: takes(3, 0.16, p => {
+      const k = r.range(0.93, 1.07)
+      for (const [t, v] of [[0, 1], [r.range(0.022, 0.034), 0.4]]) {
+        p.noise(t, 0.0012, 0.8 * v, 1500, 15000)
+        for (const [f, fall, a] of [[1240, 0.012, 0.55], [3650, 0.016, 0.6], [5900, 0.011, 0.45], [8300, 0.007, 0.3]]) p.tone(t, fall, a * v, f * k, f * k, 1, 0.0002)
+      }
+      return p.done(0.8)
+    }),
+    // Brighter than a rifle, with a hiss after it. The middle and the thump are what gets through a wall.
+    pop: takes(3, 0.5, p => p.noise(0, 0.002, 1, 1200, 16000).noise(0, 0.035, 1, 300, 1800).noise(0.0005, 0.03, 0.6, 2000, 9000).noise(0.002, 0.07, 0.4, 2500, 8000).tone(0, 0.045, 0.6, 220, 65, 0.02).done(0.95)),
   }
 }
