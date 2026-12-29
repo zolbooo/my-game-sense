@@ -90,7 +90,7 @@ describe('placement', () => {
 
     it(`placement ${game}: the card names crates and platforms only where there are any`, () => {
       const card = (tier: number): string => `${placement.brief} ${placement.limit!(tier, new HeadlessStage(game, 1).game)}`
-      for (const tier of [1, 2, 3, 4, 5]) { expect(/crate|platform/.test(card(tier)), `tier ${tier}`).toBe(tier > 2); expect(card(tier)).toContain('Pass: 15 of 20'); expect(card(tier)).not.toMatch(/\d s\b/) }
+      for (const tier of [1, 2, 3, 4, 5]) { expect(/crate|platform/.test(card(tier)), `tier ${tier}`).toBe(tier > 2); expect(card(tier)).toContain('Pass: 15 of 20, and reach the end in time.'); expect(card(tier)).not.toMatch(/\d s\b/) }
     })
   }
 })
