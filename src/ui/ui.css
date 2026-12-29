@@ -1,0 +1,168 @@
+.gs {
+  --ink: #0f1112; --chalk: #f1f0ea; --soft: #bdbcb5; --line: rgba(241, 240, 234, .32); --mark: #e3bd5b;
+  position: fixed; inset: 0; overflow: hidden; pointer-events: none; color: var(--chalk);
+  font: 400 max(16px, min(1.15vw, 1.85vh))/1.45 Barlow, system-ui, sans-serif; font-variant-numeric: tabular-nums;
+}
+.gs *, .gs *::before { box-sizing: border-box; }
+.gs [hidden] { display: none !important; }
+.gs h1, .gs h2, .gs p, .gs ul, .gs pre, .gs fieldset { margin: 0; padding: 0; border: 0; }
+.gs h1 { font: 600 4em/1 "Barlow Condensed", "Arial Narrow", sans-serif; text-wrap: balance; overflow-wrap: anywhere; }
+.gs h2 { font: 600 1.9em/1 "Barlow Condensed", "Arial Narrow", sans-serif; }
+.gs p { max-width: 62ch; overflow-wrap: anywhere; }
+
+/* Screens: painted straight onto the dimmed world, no panel. */
+.gs-screen, .gs-sheet { position: absolute; inset: 0; background: rgba(15, 17, 18, .76); pointer-events: auto; }
+.gs-screen { display: flex; flex-direction: column; justify-content: safe center; gap: 1.7em; padding: 2.2em max(2.2em, 7vw); overflow: auto; outline: none; animation: gs-in .12s; }
+.gs-any { cursor: pointer; }
+@keyframes gs-in { from { opacity: 0; } }
+.gs-main-col, .gs-two > * { display: flex; flex-direction: column; align-items: flex-start; gap: 1em; min-width: 0; }
+.gs-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5em 4em; min-height: 0; }
+.gs-lead { font-size: 1.35em; line-height: 1.35; }
+.gs-soft, .gs-note { color: var(--soft); }
+.gs-note { font-size: .94em; }
+.gs-row { display: flex; flex-wrap: wrap; align-items: center; gap: .7em 1.6em; padding-top: .4em; }
+.gs-list { display: flex; flex-direction: column; align-items: flex-start; gap: .45em; }
+
+.gs button { font: inherit; font-weight: 600; color: var(--chalk); background: none; border: 0; padding: .4em 0; cursor: pointer; text-align: left; }
+.gs .gs-act { text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 2px; text-underline-offset: .3em; }
+.gs .gs-act:hover { text-decoration-color: var(--chalk); }
+.gs .gs-main { color: var(--ink); background: var(--chalk); padding: .6em 1.1em; }
+.gs .gs-main:hover { background: #fff; }
+.gs a { color: inherit; font-weight: 600; }
+.gs kbd { display: inline-block; font: inherit; font-weight: 400; margin-left: .7em; color: var(--soft); }
+.gs .gs-main kbd { color: #4c4e50; }
+.gs :is(button, a, input, textarea, pre, .gs-said):focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; }
+
+.gs-doors { display: flex; flex-wrap: wrap; gap: 1.5em 3.5em; padding-top: .6em; }
+.gs-doors > div { width: 17em; }
+.gs .gs-doors button { font: 600 2.4em/1 "Barlow Condensed", "Arial Narrow", sans-serif; }
+.gs .gs-doors .gs-act { padding: .6em 0; }
+.gs-doors kbd { font: 400 .42em Barlow, system-ui, sans-serif; vertical-align: middle; }
+.gs-doors p { padding-top: .6em; color: var(--soft); }
+
+.gs-score { font: 600 clamp(2.4em, calc(94vw / var(--n)), 24vh)/.9 "Barlow Condensed", "Arial Narrow", sans-serif; }
+.gs-verdict, .gs-why { display: flex; align-items: center; gap: .5em; }
+.gs svg { width: .9em; height: .9em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; overflow: visible; }
+.gs .gs-change { font-weight: 600; border-bottom: 2px solid var(--mark); }
+.gs-facts { list-style: none; width: 100%; max-width: 62ch; }
+.gs-facts li { padding: .5em 0; overflow-wrap: anywhere; }
+.gs-facts li + li { border-top: 1px solid var(--line); }
+
+.gs .gs-map { flex: none; font: 400 .84em/1.42 "IBM Plex Mono", Menlo, monospace; white-space: pre; max-width: 100%; overflow-x: auto; cursor: default; }
+.gs-map i { display: inline-block; height: .72em; vertical-align: -.02em; }
+.gs-full { background: var(--chalk); }
+.gs-empty { box-shadow: inset 0 0 0 1px var(--line); }
+.gs-sheet { display: grid; place-content: center; }
+.gs-sheet .gs-map { font-size: 1.05em; }
+
+/* Forms */
+.gs-form { display: flex; flex-direction: column; gap: .75em; width: 100%; }
+.gs-field { display: grid; grid-template-columns: 8em minmax(0, 13em) 1fr; align-items: center; gap: .2em 1em; }
+.gs-field > :is(label, legend) { font-weight: 600; }
+.gs-field .gs-note { grid-column: 2 / -1; }
+.gs-choice { min-width: 0; }
+.gs-choice legend { float: left; padding: 0; }
+.gs-choice > div { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: .2em 1.4em; }
+.gs-choice label { display: inline-flex; align-items: center; gap: .45em; cursor: pointer; }
+.gs-choice input:checked + span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .3em; }
+.gs-choice i { display: inline-block; width: .8em; height: .8em; margin-right: .4em; }
+.gs input { accent-color: var(--chalk); font: inherit; }
+.gs :is(input[type=radio], input[type=checkbox]) { width: 1.05em; height: 1.05em; margin: 0; }
+.gs output { white-space: nowrap; }
+.gs input[type=range] { width: 100%; height: 1.3em; margin: 0; appearance: none; background: none; cursor: pointer; }
+.gs input[type=range]::-webkit-slider-runnable-track { height: .13em; background: var(--soft); }
+.gs input[type=range]::-moz-range-track { height: .13em; background: var(--soft); }
+.gs input[type=range]::-webkit-slider-thumb { appearance: none; width: .5em; height: 1.2em; margin-top: -.53em; background: var(--chalk); }
+.gs input[type=range]::-moz-range-thumb { width: .5em; height: 1.2em; border: 0; border-radius: 0; background: var(--chalk); }
+.gs :is(input[type=text], textarea) { font: inherit; color: var(--ink); background: var(--chalk); border: 0; border-radius: 0; padding: .45em .65em; width: 100%; }
+.gs textarea { resize: none; display: block; }
+.gs ::placeholder { color: #5d5f62; opacity: 1; }
+.gs [aria-invalid=true] { box-shadow: inset 0 -4px 0 #b3402f; }
+.gs-wrong { font-weight: 600; }
+.gs-wrong:empty { display: none; }
+.gs-code { font-size: .84em !important; font-family: "IBM Plex Mono", Menlo, monospace !important; }
+.gs-preview { width: 100%; max-width: 27em; height: 5.2em; outline: 1px solid var(--line); }
+
+/* A length drawn the way a level editor draws one. Longer on screen when the hand travels farther. */
+.gs-measure { display: flex; flex-direction: column; gap: .3em; width: 100%; max-width: 34em; }
+.gs-dim { display: flex; align-items: center; gap: .5em; }
+.gs-dim i { position: relative; flex: 1; height: 1.3em; border: 0 solid var(--mark); }
+.gs-dim i:first-child { border-left-width: 2px; }
+.gs-dim i:last-child { border-right-width: 2px; }
+.gs-dim i::before { content: ""; position: absolute; inset: calc(50% - 1px) 0 auto; height: 2px; background: var(--mark); }
+.gs-size { font: 600 2.1em/1 "Barlow Condensed", "Arial Narrow", sans-serif; }
+
+/* The question sits on a band at the bottom. The moment it is about stays clear above. */
+.gs .gs-question { top: auto; padding-block: 1.3em; max-height: 60%; }
+.gs-question .gs-main-col { width: min(100%, 52em); gap: .8em; }
+.gs-question h1 { font: 600 1.4em/1.35 Barlow, system-ui, sans-serif; text-wrap: pretty; }
+.gs-write .gs-main-col { width: min(100%, 46em); }
+.gs-write h1, .gs-reply h1, .gs-pause h1, .gs-settings h1, .gs-sens h1, .gs-notice h1 { font-size: 3em; }
+.gs-said { display: flex; flex-direction: column; gap: .8em; font-size: 1.2em; white-space: pre-wrap; max-height: 60vh; overflow: auto; }
+.gs-list .gs-main { min-width: 13em; }
+/* The line keeps its room, or everything below would jump when the wait is over. */
+.gs-list .gs-note { min-height: 1.45em; }
+.gs-list { padding-top: .4em; }
+.gs-settings { gap: 1.1em; }
+.gs-welcome:has(.gs-map) { gap: 2.4em; }
+/* The map beside the buttons, so that every row of it is in sight. */
+@media (min-width: 1024px) {
+  .gs-welcome:has(.gs-map) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: safe center; align-items: center; gap: 1.7em 3.6em; padding-inline: max(2.2em, 4vw); }
+  .gs .gs-welcome .gs-map { font-size: min(.8em, .95vw); }
+  .gs-welcome .gs-legal { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .gs-welcome:has(.gs-map) { column-gap: 1.6em; }
+  .gs-welcome:has(.gs-map) .gs-doors { column-gap: 2em; }
+  .gs-welcome:has(.gs-map) .gs-doors > div { width: 13.5em; }
+  .gs .gs-welcome .gs-map { font-size: 11.5px; }
+}
+.gs .gs-legal { max-width: none; font-size: max(11px, .7em); color: var(--soft); }
+.gs-legal a { font-weight: 400; }
+
+/* HUD */
+.gs-hud > * { position: absolute; }
+.gs[data-open] .gs-hud { visibility: hidden; }
+.gs[data-open]:not([data-open=question]) .gs-tutor { visibility: visible; z-index: 1; }
+/* That there is no tutor, and why, is for the cards. */
+.gs:not([data-open]) .gs-tutor.gs-off { display: none; }
+.gs .gs-tape { background: rgba(15, 17, 18, .66); padding: .3em .7em; }
+.gs-gun, .gs-life { bottom: 1.6em; display: flex; align-items: baseline; gap: .45em; }
+.gs-gun { right: 1.8em; }
+.gs-life { left: 1.8em; }
+.gs-flash { right: 1.8em; bottom: 5.2em; display: flex; gap: .6em; }
+.gs-num { font: 600 2.5em/1 "Barlow Condensed", "Arial Narrow", sans-serif; min-width: 1.05em; }
+.gs-gun .gs-num { text-align: right; }
+.gs-word { font-size: 1.6em; }
+.gs-of { color: var(--soft); }
+.gs-reps { top: 1.2em; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: .2em .42em; max-width: 90vw; }
+.gs-reps i { display: grid; place-items: center; width: .85em; height: 1.1em; }
+.gs-reps :is(.gs-todo, .gs-now, .gs-done)::before { content: ""; width: 2px; height: .4em; background: var(--soft); }
+.gs-reps .gs-now::before { height: 1em; background: var(--mark); width: 3px; }
+.gs-reps .gs-done::before { width: .5em; height: 2px; }
+.gs-cue { top: 15%; font-size: 1.3em; }
+/* Under the crosshair and its ring of arrows. One column, so that no message covers another. */
+.gs-below { top: calc(50% + 140px); bottom: 4.6em; display: flex; flex-direction: column; align-items: center; gap: .4em; }
+.gs-why { font-weight: 600; }
+.gs-room { top: 1.2em; padding: .7em 1.1em; }
+.gs :is(.gs-cue, .gs-below, .gs-room) { left: 50%; transform: translateX(-50%); }
+.gs :is(.gs-cue, .gs-why, .gs-recap, .gs-room) { width: max-content; max-width: min(50ch, 88vw); text-align: center; text-wrap: pretty; }
+.gs :is(.gs-why, .gs-recap) { max-width: min(64ch, 88vw); }
+.gs :is(.gs-room, .gs-room p) { max-width: 88vw; }
+.gs .gs-tutor { top: 1.2em; right: 1.8em; max-width: 24ch; font-size: .9em; }
+.gs-hurts { left: 50%; top: 50%; }
+.gs-hit { left: 50%; top: 50%; }
+.gs :is(.gs-hit, .gs-hurts) svg { position: absolute; translate: -50% -50%; }
+.gs-hit svg { width: 2.7em; height: 2.7em; stroke: var(--chalk); stroke-width: 2.4; }
+.gs-hit .gs-under { stroke: var(--ink); stroke-width: 5; opacity: .7; }
+.gs-hit .gs-mark { stroke: var(--mark); }
+.gs-hurts svg { width: 11.6em; height: 11.6em; fill: var(--chalk); stroke: var(--ink); stroke-width: 2; }
+.gs-cross { image-rendering: pixelated; }
+
+.gs .gs-toast { position: absolute; left: 50%; bottom: 1.6em; width: max-content; transform: translateX(-50%); max-width: min(56ch, 56vw); text-align: center; background: var(--ink); }
+.gs[data-open=question] .gs-toast { top: 1.2em; bottom: auto; }
+
+@media (max-width: 1300px) { .gs-two { gap: 1.2em 2.2em; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); } .gs-settings .gs-two { grid-template-columns: 1fr 1fr; } .gs-screen { padding-inline: 2.2em; } .gs .gs-map { font-size: 11.5px; } .gs-sheet .gs-map { font-size: 14px; } }
+@media (max-width: 1100px) { .gs[data-open] .gs-tutor { top: auto; bottom: 1.2em; } }
+@media (max-height: 700px) { .gs-screen { padding-block: 1.1em; gap: 1em; } :is(.gs-welcome, .gs-ready, .gs-result) h1 { font-size: 3em; } .gs-form { gap: .45em; } .gs-facts li { padding: .3em 0; } .gs-list { gap: .1em; } .gs-preview { height: 3.6em; } .gs-main-col, .gs-two > * { gap: .7em; } }
+@media (prefers-reduced-motion: reduce) { .gs-screen { animation: none; } }

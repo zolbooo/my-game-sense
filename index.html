@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Game Sense</title>
+    <meta name="description" content="A first-person shooter in the browser for practising the parts of CS2 and Valorant that decide fights.">
+    <meta property="og:title" content="Game Sense">
+    <meta property="og:description" content="Short sets for the parts of CS2 and Valorant that decide fights. Plays in the browser with a mouse and a keyboard.">
+    <meta property="og:image" content="https://zolbooo.github.io/my-game-sense/preview.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1v4M8 11v4M1 8h4M11 8h4' stroke='%23ffae1f' stroke-width='2'/%3E%3C/svg%3E" />
+    <link rel="license" href="./licenses.txt">
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #15171a; }
+      canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="ui"></div>
+    <noscript><p style="color:#f1f0ea;font:20px sans-serif;padding:2em">Game Sense is a game and needs JavaScript.</p></noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
