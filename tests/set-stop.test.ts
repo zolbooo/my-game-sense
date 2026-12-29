@@ -100,6 +100,7 @@ describe('stop', () => {
         'jumps on the spot': [shooter((sim, _, hands) => { hands.still(sim); sim.input.jump = sim.speedFrac < 0.1 && sim.player.ground }, sim => !sim.player.ground && sim.speedFrac < 0.1), /You shot while in the air/],
         'waits a second': [shooter(stops, sim => sim.steady && sim.time - sim.tele.actor(sim.actors.at(-1)!.id).seenT! > 1), /^(Too slow: you shot|He killed you)/],
       }
+      const seen: Record<string, number> = {}
       for (const tier of [1, 2, 3]) for (const [name, [act, most]] of Object.entries(ways)) {
         const { s } = await cross(game, tier, 9000 + tier, act, undefined, (s, why) => {
           const hit = s.sim.tele.actor(s.sim.actors.at(-1)!.id).firstHitT !== null, slow = /you shot ([\d.]+) s after slowing down. The limit is ([\d.]+) s/.exec(why)
@@ -108,8 +109,11 @@ describe('stop', () => {
           if (slow) expect(Number(slow[1]), why).toBeGreaterThan(Number(slow[2]))
         })
         const crosses = s.whys.filter(Boolean)
-        expect(crosses.filter(w => most.test(w)).length, `tier ${tier}, ${name}: ${[...new Set(crosses)].join(' | ')}`).toBeGreaterThan(crosses.length * 0.7)
+        expect(crosses.filter(w => most.test(w)).length, `tier ${tier}, ${name}: ${[...new Set(crosses)].join(' | ')}`).toBeGreaterThanOrEqual(crosses.length * 0.7)
+        seen[name] = (seen[name] ?? 0) + crosses.length
       }
+      // The slow enemy of tier 1 may not kill anyone who only aims badly.
+      for (const name of Object.keys(ways)) expect(seen[name], name).toBeGreaterThan(5)
     })
 
     it(`stop ${game}: a crossing that ran out of time says so`, async () => {

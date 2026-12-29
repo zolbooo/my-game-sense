@@ -35,10 +35,12 @@ describe('spray', () => {
         expect(fights.length).toBe(s.reps.length)
         let over = 0
         s.whys.forEach((w, i) => {
-          const m = w.match(/where the limit is (\d+)$/)
+          const m = w.match(/^You used (\d+) .* where the limit is (\d+)$/)
           if (!m) return
           over++
-          expect(fights[i].limit, w).toBe(Number(m[1])); expect(fights[i].left, w).toBe(-1)
+          expect(fights[i].limit, w).toBe(Number(m[2]))
+          // One bullet too many may also be the one that ends the fight, and the number with it.
+          expect(fights[i].left, w).toBeLessThanOrEqual(Number(m[1]) > Number(m[2]) + 1 ? -1 : 0)
         })
         expect(over, `tier ${tier}: fights over the limit`).toBeGreaterThan(0)
         const { near, far } = { cs2: { near: 9, far: 3 }, val: { near: 7, far: tier > 1 ? 5 : 3 } }[game]

@@ -26,6 +26,8 @@ export interface Brain {
   sigma: number
   /** Aim error after a flick: this many degrees plus 8% of the flick. */
   error: number
+  /** How long its first turn onto a target takes: 1 is the usual time, less is quicker. */
+  flick: number
   /** Seconds its picture of the target is old. Strafing beats it because of this. */
   lag: number
   /** Share of the recoil it pulls down. */
@@ -51,7 +53,7 @@ const MEDIAN = [700, 650, 540, 450, 370, 310]
 export const brainFor = (level: number, over: Partial<Brain> = {}): Brain => {
   const l = Math.max(0, Math.min(5, Math.round(level)))
   return {
-    fire: 'sight', react: MEDIAN[l], sigma: 0.18, error: 1.1 - l * 0.15, lag: 0.13 - l * 0.014, control: 0.6 + l * 0.06, headBias: 0.12 + l * 0.09,
+    fire: 'sight', react: MEDIAN[l], sigma: 0.18, error: 1.1 - l * 0.15, flick: 1, lag: 0.13 - l * 0.014, control: 0.6 + l * 0.06, headBias: 0.12 + l * 0.09,
     fov: 50, turn: 360, stopToShoot: true, hears: false, dodge: 0.75 - l * 0.06, targets: 'all', ...over,
   }
 }
@@ -83,8 +85,6 @@ export interface Target {
   head: boolean
   /** Current aim movement: from, to, start and end time. Null before the flick. */
   flick: { y0: number; p0: number; y1: number; p1: number; t0: number; t1: number } | null
-  /** Where it believes its crosshair is relative to the target, degrees. */
-  off: number
 }
 
 export interface Actor extends Body {

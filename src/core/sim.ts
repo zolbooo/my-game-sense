@@ -21,7 +21,7 @@ const SPRAY = 8
 /** Seconds a bot tries to get on target before he shoots anyway. */
 const TRIES = 0.45
 /** How much of someone's movement a bot with perfect control follows. */
-const TRACK = 0.75
+const TRACK = 0.9
 
 export interface Input { fwd: number; side: number; walk: boolean; crouch: boolean; jump: boolean; use: boolean }
 
@@ -362,7 +362,7 @@ export class Sim {
     // Online, the one who moves is seen a little late. Without this, holding would look stronger here than it is.
     if (speed2d(b) > 1) ms += this.netDelay
     a.burst = 0
-    return { id, since: this.time, lost: 0, react: Math.max(200, ms) / 1000, head: this.rng.chance(a.brain.headBias), flick: null, off: 99 }
+    return { id, since: this.time, lost: 0, react: Math.max(200, ms) / 1000, head: this.rng.chance(a.brain.headBias), flick: null }
   }
 
   private stepActor(a: Actor): void {
@@ -446,18 +446,16 @@ export class Sim {
       const dy = wrap(yawTo(eye, seen) - a.yaw), dp = pitchTo(eye, seen) - a.pitch
       const off = Math.hypot(dy, dp) / DEG
       const sd = (first ? br.error + off * 0.08 : br.error * 0.4 + off * 0.08) * DEG
-      const time = first ? 0.1 + 0.09 * Math.log2(off / size + 1) : 0.15
+      const time = first ? (0.1 + 0.09 * Math.log2(off / size + 1)) * br.flick : 0.15
       const ey = this.rng.gauss(0, sd), ep = this.rng.gauss(0, sd * 0.7)
       tg.flick = { y0: a.yaw, p0: a.pitch, y1: a.yaw + dy + ey, p1: a.pitch + dp + ep, t0: this.time, t1: this.time + time }
-      // It feels most of its own error, not all of it.
-      tg.off = first ? 99 : off
     }
     const f = tg.flick!, u = clamp((this.time - f.t0) / (f.t1 - f.t0), 0, 1), k = 1 - (1 - u) ** 3
     a.yaw = wrap(f.y0 + (f.y1 - f.y0) * k); a.pitch = f.p0 + (f.p1 - f.p0) * k
-    const landed = f.t0 > tg.since + tg.react + 1e-6 || u > 0.92
-    if (!landed || this.time < this.holdFire || this.time < a.nextShot || tg.lost > 0.12) return
-    // He would like to be on target first. Against someone running past he never is, and shoots anyway.
-    if (tg.off < 90 && tg.off > size * 2.5 + 1.2 && this.time - tg.since < tg.react + TRIES) return
+    if (this.time < this.holdFire || this.time < a.nextShot || tg.lost > 0.12) return
+    // He turns before he shoots. Against someone running past he is hardly ever on target, and shoots anyway.
+    const gap = Math.hypot(wrap(yawTo(eye, seen) - a.yaw), pitchTo(eye, seen) - a.pitch) / DEG
+    if (gap > size * 2.5 + 1.2 && this.time - tg.since < tg.react + TRIES) return
     if (speed2d(a) > g.rifle.speed * g.accurateFrac && br.stopToShoot) return
     if (this.time - a.nextShot > g.rifle.recover) a.burst = 0
     const pull = 1 - br.control, rec = g.rifle.pattern(a.burst, a.id * 7919 + a.shots - a.burst)

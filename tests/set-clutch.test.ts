@@ -84,6 +84,13 @@ const many = async (game: GameId, tier: number, n: number, orders: Orders, other
   return all
 }
 
+/** Whoever comes into the room to defuse walks straight to where the player hides. */
+const finds = (s: HeadlessStage) => (sim: Sim): boolean => {
+  const h = s.hint as unknown as Hint, { x, z } = sim.player.pos
+  if (h.role === 'hold') for (const a of sim.actors) if (a.alive && a.team === 'enemy' && h.room.has([a.pos.x, a.pos.z])) { a.path = [{ x, z }]; a.leg = 0; a.waitUntil = 0 }
+  return false
+}
+
 /** Fires one bullet at the first enemy he sees while holding. */
 const oneShot = (s: HeadlessStage): ((sim: Sim) => boolean) => {
   const hands = new Hands(s.rng.fork(), { react: 0.05, error: 3 })
@@ -132,15 +139,16 @@ describe('clutch says what it counts', () => {
     })
 
     it(`${game}: a fight before the real defuse is crossed in the open and not where he hides`, async () => {
-      const seen = { open: 0, hidden: 0 }
-      for (const [t, orders] of [[1, clutch.lazy['stands still']], [1, best(1)], [4, clutch.lazy['never leaves cover']], [5, clutch.lazy['never leaves cover']]] as const) for (const r of await many(game, t, 16, orders)) {
+      const seen = { open: 0, hidden: 0 }, hides = clutch.lazy['never leaves cover']
+      const all = [...await many(game, 1, 16, clutch.lazy['stands still']), ...await many(game, 1, 6, best(1)), ...await many(game, 4, 6, hides), ...await many(game, 4, 6, hides, finds)]
+      for (const r of all) {
         // Before the first defuse, fake or real.
         if (r.role !== 'hold' || !r.first || r.first.after) continue
         if (r.first.open) { seen.open++; expect(r.why).toMatch(/^You (were not hidden, so the fight began before he really defused|left the room to meet him instead of hiding in it)$/) }
         else if (!r.alive || !r.enemies) { seen.hidden++; expect(r.why).toBe('') }
       }
       expect(seen.open).toBeGreaterThan(10)
-      expect(seen.hidden).toBeGreaterThan(0)
+      expect(seen.hidden).toBeGreaterThan(10)
     })
 
     it(`${game}: while he holds, the screen says whether he can be seen, and nothing else`, async () => {
@@ -252,10 +260,10 @@ describe('clutch says what it counts', () => {
 
     it(`${game}: a tap on E is not a defuse`, async () => {
       let taps = 0
-      for (const t of [2, 4]) for (const r of await many(game, t, 5, clutch.lazy['taps and leaves'])) {
+      for (const t of [2, 4]) for (const r of await many(game, t, 8, clutch.lazy['taps and leaves'])) {
         if (r.role !== 'defuse' || !r.alive || !r.tries.length || r.tries.some(x => x.sec > 0.5)) continue
-        // Only a fight that was still on at the last moment excuses it.
-        if (!r.first) { taps++; expect(r.why).toMatch(/^You let go of the defuse /) }
+        // Only a fight that was still on at the last moment excuses it. A tap that came too late for a whole defuse is a cross for that.
+        if (!r.first && r.tries.every(x => x.left >= need)) { taps++; expect(r.why).toMatch(/^You let go of the defuse /) }
       }
       expect(taps).toBeGreaterThan(5)
     })

@@ -34,7 +34,7 @@ const WATCHED = 0.4
 /** Seconds to step back out of view after the team-mate calls two. */
 const BACK = 0.6
 /** Two who aim at the opening together and wait for the first one through it. */
-const READY = { react: 200, error: 0.4, headBias: 0.6 }
+const READY = { react: 200, error: 0.4, headBias: 0.6, flick: 0.5 }
 /** Seconds the player may stand in one line with the team-mate while they are being shot at. Nobody can know the line before the first shot, so there has to be time to see the bar and step aside. */
 const LINE = 0.6
 const SHOWING = 0.15
@@ -129,6 +129,8 @@ interface Hint {
   called: number
   /** When the last reload was heard. */
   reload: number
+  /** Who was heard to reload, and where. */
+  loads: Heard[]
 }
 
 const open = (sim: Sim, a: Actor, b: Body): boolean => a.alive && sight(sim.world, eyeOf(a, sim.profile), b, sim.profile).share >= SHOWING
@@ -180,7 +182,7 @@ export const trade: SetDef = {
       sim.player.hp = 100
       if (sites[k + 1]) sites[k + 1].mate.hidden = false
       if (sim.weapon.ammo < game.rifle.mag) { sim.weapon.ammo = game.rifle.mag; sim.weapon.reloadUntil = 0 }
-      const hint: Hint = { rep: sim.time, waits: fresh, mate, way: [...(fresh ? [] : [...rest(sim.player.pos, sites[k - 1].site.leave), site.gate]), site.mate], path: site.path, hold: site.hold, edge: site.edge, shots: [], called: 0, reload: -1 }
+      const hint: Hint = { rep: sim.time, waits: fresh, mate, way: [...(fresh ? [] : [...rest(sim.player.pos, sites[k - 1].site.leave), site.gate]), site.mate], path: site.path, hold: site.hold, edge: site.edge, shots: [], called: 0, reload: -1, loads: [] }
       s.hint = hint as unknown as Record<string, unknown>
       const spots = kind === 'one gun' ? [place(site.guns)] : site.guns
       met.push(...spots)
@@ -251,7 +253,7 @@ export const trade: SetDef = {
         if (!went && sim.time >= goes + 0.45) { went = true; mate.path = site.path.map(p => ({ x: p.x, z: p.z })) }
         // One after the other, so that both are heard.
         if (kind === 'reload' && deathT >= 0) for (const f of foes) if (f.alive && !empty.has(f) && sim.time >= deathT + (f === killer ? 0.05 : 0.25)) {
-          empty.add(f); f.nextShot = sim.time + game.rifle.reload; hint.reload = sim.time
+          empty.add(f); f.nextShot = sim.time + game.rifle.reload; hint.reload = sim.time; hint.loads.push({ t: sim.time, who: f.id, from: { ...f.pos } })
           sim.emit({ type: 'reload', who: f.id })
         }
         // They do not hold for ever: with two, the killer goes to look at once. Whoever is left comes a little after.
@@ -354,7 +356,7 @@ export const trade: SetDef = {
   },
   pilot(o, s) {
     const hands = new Hands(s.rng.fork(), { react: 0.24, error: 0.3 })
-    let rep: Hint | null = null, trail: V3[] = [], from = v3(), fell = -1, shotAt = 0
+    let rep: Hint | null = null, trail: V3[] = [], from = v3(), fell = -1, shotAt = 0, past = v3()
     return sim => {
       const h = s.hint as unknown as Hint
       if (!h.mate) return
@@ -368,12 +370,16 @@ export const trade: SetDef = {
         return
       }
       const head = sim.profile.headY, known = h.shots.filter(x => sim.time - x.t > 0.2)
-      // Whoever fired last and is not down yet.
-      const last = known.filter(x => sim.actors.some(a => a.id === x.who && a.alive)).pop()
+      // Whoever fired last and is not down yet, or else whoever was heard to reload.
+      const up = (x: Heard): boolean => sim.time - x.t > 0.2 && sim.actors.some(a => a.id === x.who && a.alive)
+      const last = h.shots.filter(up).pop() ?? h.loads.filter(up).pop()
+      // Past the edge, not at it: someone who goes round it would end up looking at the wall beside him.
+      const eye = sim.player.pos, near = dist2d(eye, h.edge)
+      if (near > 1.5) past = { x: h.edge.x + (h.edge.x - eye.x) / near * 8, y: head, z: h.edge.z + (h.edge.z - eye.z) / near * 8 }
       const wait = h.called > 1 && known.length > 0 && !(h.reload > 0 && sim.time - h.reload > 0.35 && o.reload === 'goes in at once') && o.guns === 'waits beside the opening'
       const go = !wait && (o.go === 'at the first shot' ? known.length > 0 : fell > 0 && sim.time - fell > (o.go === 'when the team-mate falls' ? 0.24 : 1))
       // Where the shots come from, or the edge while there is nothing to go by or someone may come round it.
-      const at = last && !wait ? { ...last.from, y: head } : { ...h.edge, y: head }
+      const at = last && !wait ? { ...last.from, y: head } : past
       hands.aim(sim, last && !wait ? `gun${last.who}` : 'edge', at, !last)
       if (wait || (o.go === 'never' && dist2d(sim.player.pos, h.hold) < 3)) { hands.go(sim, h.hold.x, h.hold.z); return }
       if (go) {

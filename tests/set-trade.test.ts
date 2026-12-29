@@ -131,12 +131,12 @@ describe('trade', () => {
 
     it(`trade ${game}: whatever costs an entry was on screen first, and the reason is one sentence that agrees with it`, async () => {
       let distance = 0, late = 0, widest = 0
-      const blamed = { killer: 0, second: 0 }, notice: number[] = []
+      const blamed = { killer: 0, second: 0 }
       const bars = new Set<string>()
       const ways: [number, Orders][] = [[1, { distance: 12 }], [2, { distance: 6 }], [2, { go: 'a second after that' }], [3, { distance: 1.8 }], [4, { distance: 1.5 }], [4, { guns: 'goes in anyway', distance: 1.8 }], [4, { guns: 'goes in anyway' }], [5, { guns: 'goes in anyway' }], [5, trade.rookie], [5, { reload: 'keeps waiting' }]]
       for (const [tier, o] of ways) for (let i = 0; i < 4; i++) {
         const { s } = await seen(game, tier, 900 * tier + i * 31, o)
-        widest = Math.max(widest, s.widest); notice.push(...s.notice)
+        widest = Math.max(widest, s.widest)
         s.whys.forEach((why, k) => {
           const shown = s.entries[k], at = `tier ${tier}, seed ${i}, entry ${k + 1}: ${why} [${shown.join(' | ')}]`
           for (const b of ['In one line', 'Enemies see you']) if (shown.some(t => t.startsWith(b))) bars.add(b)
@@ -165,9 +165,17 @@ describe('trade', () => {
       expect(distance).toBeGreaterThan(0); expect(late).toBeGreaterThan(0)
       expect(blamed.killer).toBeGreaterThan(0); expect(blamed.second).toBeGreaterThan(0)
       expect(widest, 'characters on the top clock').toBeLessThanOrEqual(42)
-      // Time to see the bar and step aside.
-      expect(notice.length).toBeGreaterThan(0); expect(Math.min(...notice)).toBeGreaterThan(0.5)
       expect([...bars].sort()).toEqual(['Enemies see you', 'In one line'])
+    })
+
+    it(`trade ${game}: there is time to see the bar and step out of the line`, async () => {
+      // A team-mate who does not fall, with someone at his back who does nothing about it.
+      const notice: number[] = []
+      for (let i = 0; i < 3; i++) notice.push(...(await seen(game, 2, 900 + i * 31, {}, 0, st => {
+        const follows = trade.pilot({ ...trade.best(2, st.game), distance: 0.7, go: 'a second after that' }, st, 2)
+        return sim => { for (const a of sim.actors) if (a.team === 'mate' && a.alive) a.hp = 1000; follows(sim) }
+      })).s.notice)
+      expect(notice.length).toBeGreaterThan(3); expect(Math.min(...notice)).toBeGreaterThan(0.5)
     })
 
     it(`trade ${game}: a death says what went wrong`, async () => {

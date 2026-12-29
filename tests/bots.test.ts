@@ -2,7 +2,8 @@ import { expect, it } from 'vitest'
 import { brainFor } from '../src/core/actor'
 import { PROFILES } from '../src/core/profile'
 import { Sim } from '../src/core/sim'
-import { v3 } from '../src/core/vec'
+import { median } from '../src/core/telemetry'
+import { DEG, v3, wrap, yawTo } from '../src/core/vec'
 import { box, type Box } from '../src/core/world'
 
 const N = 24
@@ -22,6 +23,22 @@ function duels(id: 'cs2' | 'val', level: number, o: { boxes?: Box[]; from?: [num
 for (const id of ['cs2', 'val'] as const) {
   it(`${id}: nobody sprays over the head of someone standing still for good`, () => {
     for (const level of [1, 3, 5]) for (const d of duels(id, level, { secs: 10 })) expect(d.hits, `level ${level}, ${d.shots} bullets`).toBeGreaterThan(d.shots * 0.2)
+  })
+  it(`${id}: they turn before they shoot`, () => {
+    for (const level of [1, 3, 5]) for (const range of [8, 16]) for (const off of [15, 40, 80]) {
+      const wide: number[] = []
+      for (let n = 0; n < N; n++) {
+        const sim = new Sim(PROFILES[id], n + 1), from = wide.length
+        sim.reset([], v3(0, 0, 0), 0); sim.player.hp = 1e6
+        sim.spawn({ pos: v3(0, 0, -range), yaw: Math.PI + (n % 2 ? off : -off) * DEG, brain: brainFor(level, { fov: 90 }) })
+        sim.on(e => { if (e.type === 'shot' && wide.length === from) wide.push(Math.abs(wrap(yawTo(e.from, e.to) - yawTo(e.from, sim.player.pos))) / DEG) })
+        while (wide.length === from && sim.time < 4) sim.step()
+      }
+      const say = `level ${level}, ${range} m, ${off} degrees to turn: the first bullet`
+      expect(wide.length, say).toBe(N)
+      expect(median(wide), say).toBeLessThan(6)
+      expect(Math.max(...wide), say).toBeLessThan(off * 0.7)
+    }
   })
   it(`${id}: with only a side of the player showing they shoot at that, not at the wall`, () => {
     for (const level of [1, 3, 5]) {
