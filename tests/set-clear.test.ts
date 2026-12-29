@@ -89,9 +89,13 @@ describe('clear', () => {
   feel(clear)
   for (const game of GAMES) {
     it(`clear ${game} tier 5: checking every place although someone is heard reloading fails`, async () => {
-      let pass = 0
-      for (let i = 0; i < 20; i++) if ((await playHeadless(clear, game, 5, 5000 + i * 17, { ...clear.best(5, PROFILES[game]), reload: 'keeps clearing in order' })).result.pass) pass++
-      expect(pass).toBeLessThanOrEqual(4)
+      let pass = 0, short = 0
+      for (let i = 0; i < 20; i++) {
+        const { result: r } = await playHeadless(clear, game, 5, 5000 + i * 17, { ...clear.best(5, PROFILES[game]), reload: 'keeps clearing in order' })
+        if (r.pass) pass++
+        else if (r.share >= 8 / 12) { short++; expect(r.score, 'the score says what was missing').toMatch(/^\d+ of 12, only [0-3] of 6 with(out)? a reload \(4\u00a0needed\)$/) }
+      }
+      expect(pass).toBeLessThanOrEqual(4); expect(short).toBeGreaterThan(0)
     })
     it(`clear ${game}: speaks for placement and peek`, async () => {
       const { result } = await playHeadless(clear, game, 3, 42)
@@ -102,7 +106,9 @@ describe('clear', () => {
       for (const word of ['Orange', 'Red', 'Green', 'near the middle of your screen', 'next room']) expect(clear.brief).toContain(word)
       for (const tier of [1, 2, 3, 4, 5]) {
         const text = clear.limit!(tier, PROFILES[game])!
-        expect(text).toMatch(/when you walk in, or after \d+ s/); expect(text).toContain('Pass: 8 of 12.')
+        // Tier 5 needs some of each kind of room, and has no words left for when the clock starts.
+        if (tier < 5) expect(text).toMatch(/when you walk in, or after \d+ s/)
+        expect(text).toContain(tier < 5 ? 'Pass: 8 of 12.' : 'Pass: 4 of 6 with a reload and 4 of 6 without.')
         expect(text).toMatch(/At most 0\.\d+ s a room in view of two red places/)
         expect(/hear a reload, kill him within \d\.\d\d s/.test(text)).toBe(tier === 5)
       }

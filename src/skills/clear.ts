@@ -154,7 +154,7 @@ export const clear: SetDef = {
   skill: 'clear',
   title: 'Rooms',
   brief: 'Posts mark where someone may stand. Bring each near the middle of your screen and shoot whoever is there. Orange: to do. Red: he could see you. Green: done. All green: next room.',
-  limit: (tier, game) => `The clock starts when you walk in, or after ${START} s. At most ${TIERS[tier - 1].open} s a room in view of two red places.${tier === 5 ? ` If you hear a reload, kill him within ${windowOf(game).toFixed(2)} s.` : ''} Pass: ${BAR} of ${REPS}.`,
+  limit: (tier, game) => `${tier < 5 ? `The clock starts when you walk in, or after ${START} s. ` : ''}At most ${TIERS[tier - 1].open} s a room in view of two red places. ${tier < 5 ? `Pass: ${BAR} of ${REPS}.` : `If you hear a reload, kill him within ${windowOf(game).toFixed(2)} s. Pass: ${EACH} of ${REPS / 2} with a reload and ${EACH} of ${REPS / 2} without.`}`,
   about: `${REPS} rooms, ${BLOCK} to a building, ${BAR} needed. A room counts when every place was looked at (near the middle of the screen, at any height) or the enemy there killed, the player lived, was open to two or more unchecked places for less than the limit in total, and the room was done in time. The time is what running the shortest careful way takes, plus some seconds per place. It starts at the way in, or after ${START} s, and stands still while an enemy is on the screen. ${COMES} s after it runs out, whoever is left comes to look for the player. Walking into the middle shows as a long time open to several places. Creeping shows as rooms over the time limit. Turning to a place only after it opened shows as few places already under the crosshair. Every enemy shoots back. The player is told of red places: those are the unchecked ones with a line to the player, and a place with a living enemy stays unchecked until he is dead, looked at or not. Someone left alive stays where he is, marked, and can kill the player in a later room. At tier 5, in half of the rooms the one enemy is heard reloading as the player comes in: he is alone and cannot shoot until he is done, and the room counts only when he is killed by ${AFTER_RELOAD} s after that. Being open to other places does not matter there. ${EACH} of ${REPS / 2} are needed of each kind.`,
   tiers: [
     '3 places, 0.9 s open to several, running time plus 2 s a place, slow enemies', '4 places, 0.4 s, 0.6 s a place', '4 places, 0.4 s, 0.6 s a place, sharper enemies',
@@ -340,7 +340,7 @@ export const clear: SetDef = {
     if (tier === 5) facts.push(`An enemy was heard reloading in ${REPS - quiet} rooms. Killed within ${window.toFixed(2)} s in ${goodLoud} of them. Quiet rooms: ${good - goodLoud} of ${quiet}.`)
     const pass = good >= BAR && (tier < 5 || (goodLoud >= EACH && good - goodLoud >= EACH))
     // At tier 5 enough rooms can still be too few of one kind.
-    const but = pass || good < BAR ? '' : `, only ${goodLoud < EACH ? `${goodLoud} of ${REPS - quiet} with` : `${good - goodLoud} of ${quiet} without`} a reload`
+    const but = pass || good < BAR ? '' : `, only ${goodLoud < EACH ? `${goodLoud} of ${REPS - quiet} with` : `${good - goodLoud} of ${quiet} without`} a reload (${EACH}\u00a0needed)`
     // Whoever stands still opens a few places, all one at a time. That says nothing about peeking.
     const also = { placement: share(aimed.length, opened), ...(opened >= REPS && { peek: share(single, opened) }) }
     return { pass, score: `${good} of ${REPS}${but}`, share: good / REPS, layout: family, facts, also }
