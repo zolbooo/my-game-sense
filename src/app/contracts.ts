@@ -80,8 +80,8 @@ export interface UiApi {
   /** The one question of the first screen. `resume` is true when there is saved progress. */
   welcome(o: { resume: boolean; map: string | null }): Promise<'train' | 'range' | 'settings'>
   settings(s: Settings): Promise<Settings>
-  /** Card before a set. Resolves on click, with the click still active so pointer lock can be requested. False on Esc, which is called `leave`, or "Menu". */
-  ready(o: { title: string; brief: string; count: string; leave?: string }): Promise<boolean>
+  /** Card before a set. Resolves on click, with the click still active so pointer lock can be requested. False on Esc, which is called `leave`, or "Menu". `learn` names a tutorial that can be played first. */
+  ready(o: { title: string; brief: string; count: string; leave?: string; learn?: string }): Promise<boolean | 'learn'>
   /** Card after a set. Next is one click or Space away. 'chat' when the player pressed Enter to write to the tutor, 'menu' on Esc. */
   result(r: ResultView): Promise<'next' | 'again' | 'chat' | 'menu'>
   /** One question over a frozen moment. Null when skipped. */

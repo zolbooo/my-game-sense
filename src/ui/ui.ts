@@ -160,13 +160,13 @@ export class Ui implements UiApi {
     })
   }
 
-  ready(o: { title: string; brief: string; count: string; leave?: string }): Promise<boolean> {
-    return this.show<boolean>('ready', done => {
-      const go = (): void => done(true), leave = (): void => done(false)
+  ready(o: { title: string; brief: string; count: string; leave?: string; learn?: string }): Promise<boolean | 'learn'> {
+    return this.show<boolean | 'learn'>('ready', done => {
+      const go = (): void => done(true), leave = (): void => done(false), learn = (): void => done('learn')
       return {
         body: [h('div', { class: 'gs-main-col' }, h('h1', {}, o.title), h('p', { class: 'gs-lead' }, o.brief), o.count && h('p', { class: 'gs-soft' }, o.count),
-          h('div', { class: 'gs-row' }, action('Start', 'Click or Space', go, true), action(o.leave ?? 'Menu', 'Esc', leave)))],
-        keys: { space: go, enter: go, escape: leave }, click: go, arm: ARM,
+          h('div', { class: 'gs-row' }, action('Start', 'Click or Space', go, true), !!o.learn && action(o.learn, 'T', learn), action(o.leave ?? 'Menu', 'Esc', leave)))],
+        keys: { space: go, enter: go, escape: leave, ...(o.learn ? { t: learn } : {}) }, click: go, arm: ARM,
       }
     })
   }

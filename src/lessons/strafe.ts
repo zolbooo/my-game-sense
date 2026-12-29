@@ -49,7 +49,7 @@ export const strafe: Lesson = {
     s.meter?.(true)
     const loose: number[] = [], tight: number[] = []
     try {
-      await step(s, 'let go', 3, 'Run sideways with A or D until the bar is full. Then let go of the key and press nothing.', async () => {
+      await step(s, 'let go', 3, 'The bar under your crosshair is your speed. Run sideways with A or D until it is full. Then let go of the key and press nothing.', async () => {
         const r = await stopOnce(s)
         if (r.opposite) return { ok: false, last: 'You pressed the other key. Only let go this time.' }
         loose.push(r.ms)

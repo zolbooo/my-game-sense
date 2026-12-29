@@ -85,6 +85,8 @@ utility, economy, line-ups, agents and real maps are left out.
 The first five sets find the levels. They are played at tier 3, so a beginner loses most of the tries in them.
 
 - The first card says that they are hard on purpose and that losing most fights is normal. The other four stay short.
+- That card is for Crossing, which needs counter-strafing. A second button on it starts the tutorial, which ends at the same
+  card. Whoever has done it, or has started the set without it, is not offered it again.
 - Six lost tries in a row end a set. It counts with what was won until then, out of its whole length. What it would have
   measured on the side stays unmeasured, because so few tries say little about that. The player reads why it ended, and the
   tutor's report says that it was cut short.

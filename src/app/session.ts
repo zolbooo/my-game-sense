@@ -177,16 +177,22 @@ export class Session {
 
   private refused(): void { this.d.ui.toast('The browser did not hand over the mouse. Try again.') }
 
-  /** A card, then the mouse. Esc on the card opens the pause menu. */
-  private async ready(card: Card): Promise<void> {
+  /** A card, then the mouse. Esc on the card opens the pause menu. The tutorial on `skill` can be played first. */
+  private async ready(card: Card, skill?: SkillId): Promise<void> {
     for (;;) {
-      if (!(await this.d.ui.ready(card))) await this.menu()
-      else if (await this.d.mouse.lock()) return
-      else this.refused()
+      const l = skill && this.lesson(skill), did = await this.d.ui.ready(l ? { ...card, learn: `${l.title} tutorial` } : card)
+      if (l && did === 'learn') await this.learn(l, true)
+      else if (!did) await this.menu()
+      else if (!(await this.d.mouse.lock())) this.refused()
+      else {
+        // Whoever starts without it has turned it down.
+        if (l) { this.saved.lessons.push(l.id); this.save() }
+        return
+      }
     }
   }
   /** A card the player may turn down. */
-  private offer(title: string, text: string): Promise<boolean> { this.named = null; return this.d.ui.ready({ title, brief: text, count: '', leave: 'Not now' }) }
+  private async offer(title: string, text: string): Promise<boolean> { this.named = null; return await this.d.ui.ready({ title, brief: text, count: '', leave: 'Not now' }) === true }
   /** Esc on a result opens the pause menu, which comes back to it. */
   private async result(r: ResultView): Promise<'next' | 'again' | 'chat'> {
     for (;;) { const did = await this.d.ui.result(r); if (did !== 'menu') return did; await this.menu() }
@@ -352,7 +358,9 @@ export class Session {
       }
     }
   }
-  /** `straight`: the player has just read what it is about, so it starts without a card. */
+  /** The tutorial on a skill, if the player has neither done it nor turned it down. */
+  private lesson(id: SkillId): Lesson | undefined { return this.d.lessons.find(l => l.skill === id && !this.saved.lessons.includes(l.id)) }
+  /** `straight`: the player has just asked for it on a card, so it starts without one. */
   private async learn(l: Lesson, straight = false): Promise<void> {
     const { stage, mouse, ui } = this.d
     this.mode = 'lesson'
@@ -386,12 +394,12 @@ export class Session {
 
   /** Null when the set itself broke: it does not count, and play goes on. `named`: the player has just pressed on to this set, so it starts without a card if he has read it. */
   private async play(def: SetDef, tier: number, count: string, named = false): Promise<SetResult | null> {
-    const { stage, ui, mouse } = this.d, cue = this.book.coaching && this.cue?.skill === def.skill ? this.cue.text : null, card = `${stage.game.id} ${def.title} ${tier}`
+    const { stage, ui, mouse } = this.d, opening = this.book.s.phase === 'diagnostic', cue = this.book.coaching && this.cue?.skill === def.skill ? this.cue.text : null, card = `${stage.game.id} ${def.title} ${tier}`
     stage.cue(cue)
     if (!(named && !cue && this.known.has(card) && await mouse.lock())) await this.ready({
       title: def.title, brief: [def.brief, def.limit?.(tier, stage.game)].filter(Boolean).join(' '),
       count: cue ? `${count}. Tutor: ${cue}` : count,
-    })
+    }, opening ? def.skill : undefined)
     this.known.add(card)
     if (cue) { this.cue = null; this.book.cued(def.skill) }
     this.playing = def
@@ -401,7 +409,7 @@ export class Session {
         this.mode = 'over'; stage.sim.holdFire = Infinity
         await stage.wait(BEAT)
         return r
-      }, this.book.s.phase === 'diagnostic' ? { enough: LOST } : {})
+      }, opening ? { enough: LOST } : {})
     } catch (e) {
       if (e instanceof Aborted) throw e
       console.error(e)
@@ -481,8 +489,8 @@ export class Session {
 
   /** The tutorial for a weak skill, offered once, before its set comes up. */
   private async primer(id: SkillId): Promise<void> {
-    const l = this.d.lessons.find(x => x.skill === id)
-    if (!l || !this.book.coaching || this.saved.lessons.includes(l.id) || this.book.level(id) >= 3) return
+    const l = this.lesson(id)
+    if (!l || !this.book.coaching || this.book.level(id) >= 3) return
     this.saved.lessons.push(l.id); this.save()
     if (await this.offer(`${l.title} tutorial`, `${l.brief} It is also on the range.`)) await this.learn(l, true)
   }

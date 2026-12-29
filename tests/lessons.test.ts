@@ -21,6 +21,12 @@ describe('lessons', () => {
   }
 })
 
+it('the counter-strafing tutorial says what its bar is, because it can start without its card', async () => {
+  const s = new HeadlessStage('cs2', 1), [l] = LESSONS
+  s.sim.pilot = l.pilot(s); await l.run(s)
+  expect(s.tips[0]).toContain('The bar under your crosshair is your speed.')
+})
+
 describe('flash', () => {
   const g = PROFILES.cs2.flash, open = new World([]), eye = v3(0, 1.6, 0), at = v3(0, 1.6, -4)
   it('is worst looking at it, less looking away, nothing through a wall', () => {
