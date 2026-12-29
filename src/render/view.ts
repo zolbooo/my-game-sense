@@ -89,6 +89,18 @@ export class View implements ViewApi {
     this.setProfile(this.profile)
     this.setWorld([])
     this.resize()
+    this.warm()
+  }
+
+  /** Draws one of everything once, before there is anything to see. Without this the first enemy of a visit, his shadow or the first shot makes the picture stop for a moment, in the middle of a fight. */
+  private warm(): void {
+    const at = { x: 0, y: 0, z: -4 }, f = this.live.take(YOU, 'enemy')
+    f.show(true, true); f.pose({ ...at, yaw: 0, pitch: 0, crouch: 0 }, 0, 0, this.profile)
+    this.marks.set([{ at, state: 'open' }]); this.bombView.set({ pos: at, left: 1, defuse: 0 }); this.bombView.tick(0, true)
+    this.look({ x: 0, y: 1.7, z: 0 }, 0, 0)
+    for (const scene of [this.scene, this.vm.scene, this.flashes.cover]) this.gl.compile(scene, this.camera)
+    this.render(0, true)
+    this.marks.set(null); this.bombView.set(null); this.live.begin(); this.live.end()
   }
 
   setProfile(p: GameProfile): void {
