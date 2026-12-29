@@ -195,7 +195,7 @@ describe('clutch says what it counts', () => {
         const s = new HeadlessStage(game, 1000 * t + i * 17 + 1)
         s.sim.trigger = () => undefined; s.sim.pilot = clutch.pilot(best(t), s, t)
         const r = await clutch.run(s, t), won = Number(/Situations won: (\d+)/.exec(r.facts[0])![1])
-        if (r.pass) { pass++; expect(won).toBeGreaterThanOrEqual(3) } else if (Number(r.score[0]) >= 6) expect(r.score, 'the score says what was missing').toMatch(/^[678] of 8, only \d (won|of 4 (holding|defusing))$/)
+        if (r.pass) { pass++; expect(won).toBeGreaterThanOrEqual(3) } else if (Number(r.score[0]) >= 6) expect(r.score, 'the score says what was missing').toMatch(/^[678] of 8, only \d (won|of 4 (holding|defusing)) \(3\u00a0needed\)$/)
       }
       expect(pass, 'sets passed, of 24').toBeLessThanOrEqual(5)
     })
@@ -329,6 +329,16 @@ describe('the last round', () => {
       if (/ [0-9] s\.$/.test(say[0])) { early++; expect(say.length, say.join(' | ')).toBeLessThanOrEqual(4) }
     }
     expect(early, 'rounds over within ten seconds').toBeGreaterThan(5); expect(listed).toBeGreaterThan(5)
+  })
+  it('says at which moment he was too near to the first corner', async () => {
+    let near = 0
+    for (const game of ['cs2', 'val'] as const) for (let i = 0; i < 3; i++) {
+      const s = new HeadlessStage(game, 4000 + i * 17 + 1), plays = finalRound.pilot(finalRound.best(1, PROFILES[game]), s, 1), hands = new Hands(s.rng.fork())
+      // Along the wall, up to its very end.
+      s.sim.pilot = sim => { plays(sim); const { at } = s.hint as { at?: (u: number, w: number) => V3 }; if (at && sim.player.pos.z < at(0, 34.3).z) hands.go(sim, at(7.2, 34).x, at(7.2, 34).z) }
+      for (const l of (await finalRound.run(s, 1)).say!) if (l.includes('Corners')) { near++; expect(l).toMatch(/^Not met, Corners: \d\.\d\d m from the first corner when he could see you, 1\.1 m or more needed\.$/) }
+    }
+    expect(near).toBeGreaterThan(3)
   })
   it('counts the time to defuse as the clock shows it, on the card and in the result', async () => {
     for (const game of ['cs2', 'val'] as const) {
