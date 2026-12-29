@@ -25,7 +25,7 @@ import { SKILL_IDS } from '../src/shared/skills'
 import { SETS } from '../src/skills'
 import { stop } from '../src/skills/stop'
 import { HeadlessStage } from '../src/stage/headless'
-import type { Moment, SetDef } from '../src/stage/types'
+import type { Moment, SetDef, Stage } from '../src/stage/types'
 import { Aborted } from '../src/stage/types'
 import { pointers } from '../src/ui/arrows'
 
@@ -469,6 +469,18 @@ describe('session', () => {
     expect(ran).toBe(1); expect(r.log.filter(x => x.startsWith('ready Learn'))).toHaveLength(1); expect(r.log.some(x => x.includes('tutorial stopped with an error: boom'))).toBe(true)
     // The next pause is about the set again.
     await r.until(() => r.stage.running); await r.s.lost(); expect(r.log.find(x => x.startsWith('pause'))).toContain('T-stop')
+  })
+  it('another game in the middle of a tutorial starts again where the tutorial was started', async () => {
+    const l = { id: 'x', skill: 'stop' as const, title: 'Learn', brief: 'Do it.', pilot: () => nothing, run: async (s: Stage) => { s.load([], v3(), 0); await s.wait(9) } }
+    for (const from of ['train', 'range'] as const) {
+      let games = 0
+      const r = rig({ sets: { stop: quick('stop') }, lessons: [l], saved: { book: at(1) }, on: { welcome: async () => from, pause: async () => ({ do: 'settings' }), settings: async s => { games++; return { ...s, game: 'val' } } } })
+      if (from === 'range') { await r.until(() => r.stage.running); r.s.key('Digit1', true) }
+      await r.until(() => r.log.some(x => x.startsWith('ready Learn')) && r.stage.running); await r.s.lost()
+      await r.until(() => games === 1 && r.stage.running, 60)
+      // The number starts a tutorial on the range only.
+      expect([r.log.some(x => x.startsWith('ready T-stop')), r.s.key('Digit1', true)]).toEqual([from === 'train', from === 'range'])
+    }
   })
   it('offers another go only where there is one', async () => {
     const r = rig({ saved: { taughtAt: 99 } }); await r.until(() => r.results.length >= 2)

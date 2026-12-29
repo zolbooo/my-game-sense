@@ -207,8 +207,8 @@ export class Session {
         const was = this.saved.settings.game
         await this.settings()
         if (this.saved.settings.game === was) continue
-        // The same set again, in the other game.
-        this.to = this.mode === 'lesson' ? 'range' : 'train'
+        // The same again, in the other game. A tutorial from the range goes back there.
+        if (this.to !== 'range') this.to = 'train'
       } else if (c.do === 'load') {
         if (!this.load(c.text)) continue
         this.to = 'train'
