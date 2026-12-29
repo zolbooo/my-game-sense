@@ -209,6 +209,11 @@ describe('prompt', () => {
     expect(p.length).toBeLessThan(20_000)
     expect(p.slice(p.indexOf('# Rules'))).not.toMatch(/[—–]/)
   })
+  it('says about a skill what its set rewards', () => {
+    const p = systemPrompt(SETS), of = (id: string): string => p.slice(p.indexOf(`## ${id} (`)).split('\n\n')[0]
+    // Whoever peeks at the first sound fails tiers 4 and 5, see tests/set-clutch.test.ts. Fakes are far too short to leave the half.
+    expect(of('clutch')).toContain('With two of them still wait until the defuse is real'); expect(of('clutch')).not.toMatch(/sooner|half of it stays/)
+  })
 })
 
 describe('pages', () => {

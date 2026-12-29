@@ -128,6 +128,12 @@ describe('clutch says what it counts', () => {
       expect(card(5)).toContain('No time to defuse: stay out')
     })
 
+    it(`${game}: peeking at the first defuse sound does not pass, not against two either`, async () => {
+      let pass = 0
+      for (const t of [4, 5]) for (let i = 0; i < 6; i++) if ((await playHeadless(clutch, game, t, 1000 * t + i * 17 + 1, { ...best(t), hold: 'peek at the first defuse sound' })).result.pass) pass++
+      expect(pass, 'sets passed, of 12').toBeLessThanOrEqual(2)
+    })
+
     it(`${game}: a fake stops within a second, and a real one does not`, async () => {
       for (const t of [2, 3, 5]) for (const r of await many(game, t, 4, clutch.lazy['never leaves cover'])) {
         // Undisturbed, he taps and then means it.

@@ -70,8 +70,8 @@ Beliefs: "he was just there, so he still is"; "he could be anywhere"; "the first
 Beliefs: "right behind is the best place" (one spray gets both); "go when they fall" (from far back he is behind cover again); "any kill is a trade".
 Flips: when a second gun watches the body, wait out of view for the killer to come.`,
   clutch: `First ask who the clock works for. After the plant it works for the attackers. The last moment to start is the timer minus the defuse time. CS2: letting go loses all progress. Valorant: the half is kept. Take duels one at a time.
-Beliefs: "I need the last kill"; "peek at the first defuse sound" (a tap is bait); "a tap with too little time left is a threat" (it cannot be real); "a Valorant tap is only a fake" (half of it stays).
-Flips: with no time for a full defuse, leave. With two of them, peek sooner, from where one can see you.`,
+Beliefs: "I need the last kill"; "peek at the first defuse sound" (a tap is bait); "a tap with too little time left is a threat" (it cannot be real); "a Valorant defuse that stops was only a fake" (from the half on, the half stays).
+Flips: with no time for a full defuse, leave. With two of them still wait until the defuse is real, then peek from where only one can see you.`,
 }
 
 const n = (v: number, digits = 1): string => String(Number(v.toFixed(digits)))
