@@ -67,7 +67,7 @@ Flips: when he cannot hear you or already knows where you are, run.`,
   timing: `He can only be where the way is shorter than his speed times the time since he was seen. The doors he cannot have reached yet matter as much as the ones he can.
 Beliefs: "he was just there, so he still is"; "he could be anywhere"; "the first one I saw arrives first" (pace and distance decide).`,
   trade: `A trade kills the one who killed your team-mate, before he is back in cover. Near enough to arrive in about a second, far enough to the side that he has to turn. Running to them takes about 0.4 s from 2 m, 0.9 s from 5 m, 1.5 s from 8 m.
-Beliefs: "right behind is the best place" (one spray gets both); "go when they fall" (from far back he is behind cover again); "any kill is a trade".
+Beliefs: "right behind is the best place" (one spray gets both); "go when they fall" (from far back you come too late); "any kill is a trade".
 Flips: when a second gun watches the body, wait out of view for the killer to come.`,
   clutch: `First ask who the clock works for. After the plant it works for the attackers. The last moment to start is the timer minus the defuse time. CS2: letting go loses all progress. Valorant: the half is kept. Take duels one at a time.
 Beliefs: "I need the last kill"; "peek at the first defuse sound" (a tap is bait); "a tap with too little time left is a threat" (it cannot be real); "a Valorant defuse that stops was only a fake" (from the half on, the half stays).
