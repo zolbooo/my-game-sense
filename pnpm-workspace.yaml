@@ -1,0 +1,7 @@
+# pnpm before 10.5 stops without this line.
+packages: ["."]
+
+# esbuild's install script fetches its binary if that is missing and makes its command start faster. pnpm has installed
+# the binary by then, so nothing here needs the script. Without this answer `pnpm install` ends with an error.
+allowBuilds:
+  esbuild: false
