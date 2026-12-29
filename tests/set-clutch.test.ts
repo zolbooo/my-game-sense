@@ -120,7 +120,7 @@ describe('clutch says what it counts', () => {
 
     it(`${game}: the card gives every number`, () => {
       const card = (tier: number): string => `${clutch.brief} ${clutch.limit!(tier, g)}`
-      for (const t of [1, 2, 3, 4, 5]) for (const x of ['cannot see it', 'when the enemy really defuses', 'both marked corners', 'turn when you hear steps', `Defuse: ${need} s`, `Under ${need + 4} s left, skip the corners`, '3 of 4 in each role, 3 rounds won']) expect(card(t), `tier ${t}`).toContain(x)
+      for (const t of [1, 2, 3, 4, 5]) for (const x of ['cannot see it', 'when the enemy really defuses', 'both marked corners', 'hold E', 'If time allows, let go when you hear steps', `Defuse: ${need} s`, `Under ${need + 4} s left, skip the corners`, '3 of 4 in each role, 3 rounds won']) expect(card(t), `tier ${t}`).toContain(x)
       // The card is the same in both games, and only one of them has a bomb.
       expect(clutch.brief).not.toMatch(/bomb|spike/i)
       expect(card(1)).not.toContain('fake')

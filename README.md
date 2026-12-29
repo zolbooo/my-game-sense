@@ -37,7 +37,7 @@ The first screen asks for your sensitivity: type the number you use in CS2 or Va
 |---|---|
 | Mouse, left button | look, shoot. There is no aiming down sights |
 | W A S D, Shift, Ctrl or C, Space | move, walk, crouch, jump |
-| R, E | reload, defuse |
+| R, E | reload, defuse (hold it) |
 | G, F | throw a flash, toss one |
 | Tab (hold) | map of your levels |
 | [ and ] | easier, harder |
