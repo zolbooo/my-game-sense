@@ -571,6 +571,15 @@ describe('flash', () => {
         expect(/two/i.test(card), `tier ${tier}: ${card}`).toBe(tier > 3)
         expect(/two flashes/.test(card), `tier ${tier}: ${card}`).toBe(tier === 5)
       }
+      // At tier 4 there are always two of them.
+      expect(flash.limit!(4, p)).toContain('Two hold the way through: kill both.')
+    })
+
+    it(`flash ${game}: the tutor is told the throw that works`, async () => {
+      const far = new Set<number>(), up = new Set<number>()
+      for (let i = 0; i < 8; i++) for (const { h } of (await run(game, 2, 40 + i)).s.fights) for (const { toss } of h.site.posts) { far.add(Math.round(-h.site.past(toss.at))); up.add(Math.round(toss.pitch / DEG)) }
+      const range = (a: Set<number>): string => [...new Set([Math.min(...a), Math.max(...a)])].join(' to ')
+      expect(flash.about).toMatch(new RegExp(game === 'cs2' ? `from ${range(far)} m before the wall, a soft toss just past that edge, ${range(up)} degrees up` : `in Valorant from ${range(far)} m, ${range(up)} degrees up`))
     })
 
     it(`flash ${game}: both kinds are needed, and the score says which one was short`, async () => {
