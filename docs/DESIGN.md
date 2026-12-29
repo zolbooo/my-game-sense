@@ -99,6 +99,9 @@ and `tests/cards.test.ts` the length of the cards.
 - Prefer moving on through the map to being put back at the start. Put the player back only after a death.
 - Prefer rules that the fight itself enforces (he shoots you if you are slow) to hidden limits.
 
+What a fight here still lacks: a hit slows nobody down, bullets do not go through thin walls, and only the close enemies in
+Long way sidestep while they shoot. Everyone else stands still.
+
 ## Fair sets
 
 The simulation runs without a browser, so every set is tested with scripted players over many seeds. Correct play must
