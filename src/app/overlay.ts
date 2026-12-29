@@ -12,6 +12,8 @@ const CSS = `
 .gs-clock.gs-low i { background: #ff8a6a; }
 /* During a set under the marks and the clock. A tutorial has more to say, and keeps to the floor at the side: what it points at is in the middle or in the air. */
 .gs .gs-tip { left: 50%; transform: translateX(-50%); top: 7.6em; width: max-content; max-width: 90vw; }
+/* The tutor's line makes room for it. */
+.gs-hud:has(.gs-tip:not(.gs-lesson, [hidden])) .gs-cue { top: 8em; }
 .gs .gs-tip.gs-lesson { left: 1.8em; transform: none; top: auto; bottom: 6em; width: max(34vw, 25em); padding: .8em 1.2em; }
 .gs-tip p { font-size: 1.2em; }
 .gs-tip .gs-last { font-weight: 600; padding-top: .4em; }
