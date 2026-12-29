@@ -91,6 +91,9 @@ and `tests/cards.test.ts` the length of the cards.
 - Every enemy the player meets can shoot back, at every tier. The tier sets how quick and sharp he is.
 - A fight ends when someone dies. Nobody disappears or walks off while in view, and no rep is cut short because the first
   bullet missed. The first bullet can be measured without stopping the fight.
+- What happens in a fight can be heard, from where it happens. A flash is heard leaving the hand, bouncing and going off,
+  so a player who has turned away knows when to turn back. `tests/audio.test.ts` asks for a decision about every event of
+  the simulation, so none is silent by accident.
 - Nobody is met in the same place twice running, and no place holds more than a quarter of them. The map changes every
   few reps.
 - A kill with a cross needs a reason the player can see at once. Every cross comes with one plain sentence: what the player did, in words that make sense without knowing how the set is scored ("You did not run into the gap before you shot", not "You did not run out").
