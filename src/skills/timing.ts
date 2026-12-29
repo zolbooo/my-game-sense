@@ -11,7 +11,7 @@ import { duel, fallen } from '../stage/duel'
 import { Hands } from '../stage/hands'
 import type { SetDef } from '../stage/types'
 import type { Door, House, Slit, Wall } from './sound'
-import { BACK_LIMIT, ON_DOOR, ON_DOOR_LIMIT, TURN, approach, attack, back, buildHouse, doorAimedAt, houseBoxes, inPost, inView, laneAt, laneOf, laneS, lengthOf, onWall, shootBack, sizes, steps } from './sound'
+import { BACK, ON_DOOR, ON_DOOR_LIMIT, TURN, approach, attack, back, buildHouse, doorAimedAt, houseBoxes, inPost, inView, laneAt, laneOf, laneS, lengthOf, onWall, shootBack, sizes, steps } from './sound'
 
 const BAR = 7
 /** Seconds the crosshair has to be up before he could be there. */
@@ -196,7 +196,7 @@ export const timing: SetDef = {
   skill: 'timing',
   title: 'Past the gap',
   brief: `Someone passes a gap and comes out of one of the next two doors, at the same pace. Have your crosshair on each door ${LEAD} s before he could be there, and win the fight.`,
-  limit: tier => `${tier > 3 ? 'Two people: each takes the nearer one. ' : ''}${tier > 4 ? 'Nobody comes through smoke. ' : ''}${ON_DOOR_LIMIT} ${BACK_LIMIT} Pass: ${BAR} of ${REPS}.`,
+  limit: tier => `${tier > 3 ? 'Two people: each takes the nearer one. ' : ''}${tier > 4 ? 'Nobody comes through smoke. ' : ''}${ON_DOOR_LIMIT} Stay between the crates. After a fight: back within ${BACK} s. Pass: ${BAR} of ${REPS}.`,
   about: `${REPS} situations, ${BAR} needed, in five houses. The walls are marked in metres. He keeps the pace he had at the gap; walking is silent, running is heard. For each door he may use, in order, there is a first moment he could be seen there. The crosshair must have been on that door for ${LEAD} s by then (within ${ON_DOOR} degrees of its middle to the side, at any height of the opening), up to and including the door he does use, and the player has to kill everyone and live. Everyone shoots back and the fight runs until someone is dead. When he runs, his steps tell the way, so only his own door is checked. Someone hit at the gap already is a fight, not a wait, and his doors are not checked. "Still at the gap" means the last sighting held the eyes. "Not reachable yet" means a door too far away for the time that had passed. "Time already gone" means he stayed on a door after the walker would have shown there, "the door of the first of two" that he did not turn to where the second one was due. Someone who could be there during a fight with someone else, or within ${TURN} s of it, is not checked. With two people, each uses the nearest open door ahead of him, and the order of arrival is what is tested.`,
   tiers: ['one person walking', 'as tier 1, more house shapes, quicker enemy', 'he may walk or run', 'two people walking: half the time the one seen second arrives first', 'smoke closes the nearest door, or two people: the second seen arrives first, or one runs and overtakes a nearer one who walks'],
 

@@ -142,8 +142,7 @@ export const inView = (sim: Sim, a: Actor): boolean => {
 }
 export const inPost = (sim: Sim): boolean => Math.max(Math.abs(sim.player.pos.x), Math.abs(sim.player.pos.z)) < POST + 0.5
 
-const BACK = 4
-export const BACK_LIMIT = `Be back between the crates within ${BACK} s after a fight.`
+export const BACK = 4
 /** Between two fights: back to the crates on foot, or put there after a death or when the time is up. */
 export async function back(s: Stage, yaw: number): Promise<void> {
   const { sim } = s, since = sim.time
@@ -225,7 +224,7 @@ export const sound: SetDef = {
   skill: 'sound',
   title: 'Behind the walls',
   brief: 'Sound on: listen to the steps behind the walls. Whoever runs there steps out of a door and shoots. A round counts when you stay between the crates, your crosshair is already on his door as he comes out, and you win the fight.',
-  limit: () => `${ON_DOOR_LIMIT} ${BACK_LIMIT} Pass: ${BAR} of ${REPS}.`,
+  limit: () => `${ON_DOOR_LIMIT} Be back between the crates within ${BACK} s after a fight. Pass: ${BAR} of ${REPS}.`,
   about: `${REPS} rounds, ${BAR} needed, in four houses. The doors are at least 25 degrees apart. A round counts when, for everyone who steps out, the crosshair was on his door at the instant he came into view (within ${ON_DOOR} degrees of its middle to the side, at any height of the opening), and the player killed them all and lived. Someone who shows while the player is still fighting the one before him, or within ${TURN} s of killing that one, is not checked and only has to be killed. Everyone shoots back and the fight runs until someone is dead. Running can be heard, walking cannot. The facts name where the crosshair was instead: at the door where the steps began (stopped listening early), at a door he ran past, still at the door of the first of two, at the reload (took a decoy cue over the steps), or where the steps stopped (tier 5: took silence for standing still). "On no door" means the crosshair waited for the eyes. Someone who reloads cannot come out for about 2.5 s. At tier 5, someone who is not out about a second and a half after the steps stop has walked on, silently, to the next door the way he was running.`,
   tiers: ['one runner, 3 doors', 'one runner, 4 doors, he may turn round', 'as tier 2, and half the rounds have two runners', 'two runners, or one runner while someone else reloads behind another door', 'half the time his steps stop and he walks silently to the next door'],
 

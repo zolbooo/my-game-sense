@@ -51,7 +51,7 @@ describe('timing', () => {
 
   it('says on the card everything that can cross a round', () => {
     const at = (tier: number): string => `${timing.brief} ${timing.limit!(tier, PROFILES.cs2)}`, card = at(1)
-    for (const rule of [/back between the crates/i, /on each door 0\.2 s before he could be there/, /Pass: 7 of 10\./, /win the fight/i, /10 degrees/, /within 4 s after a fight/]) expect(card).toMatch(rule)
+    for (const rule of [/Stay between the crates\./, /on each door 0\.2 s before he could be there/, /Pass: 7 of 10\./, /win the fight/i, /10 degrees/, /After a fight: back within 4 s\./]) expect(card).toMatch(rule)
     expect(card).not.toContain('0.4')
     // Only what there is at that tier.
     for (const t of [1, 2, 3, 4, 5]) { expect(/Two people/.test(at(t)), `tier ${t}`).toBe(t > 3); expect(/smoke/.test(at(t)), `tier ${t}`).toBe(t > 4) }
