@@ -100,7 +100,7 @@ const rifle = (p: Pad): Float32Array => p
 export type Sample =
   | `step-${Surface}` | 'shot' | 'far' | 'dry' | 'magOut' | 'magIn' | 'bolt' | 'flesh' | 'dink' | 'kill' | 'hurt' | 'death' | 'land'
   | 'plant' | 'defuse' | 'defuseStop' | 'beep' | 'boom' | 'voice' | 'good' | 'bad' | 'level' | 'click'
-  | 'throw' | 'bounce' | 'pop'
+  | 'throw' | 'bounce' | 'pop' | 'ring'
 
 /** Draw them all. More than one take where the ear would notice a repeat. */
 export function synth(rate: number): Record<Sample, Float32Array[]> {
@@ -159,5 +159,7 @@ export function synth(rate: number): Record<Sample, Float32Array[]> {
     }),
     // Brighter than a rifle, with a hiss after it. The middle and the thump are what gets through a wall.
     pop: takes(3, 0.5, p => p.noise(0, 0.002, 1, 1200, 16000).noise(0, 0.035, 1, 300, 1800).noise(0.0005, 0.03, 0.6, 2000, 9000).noise(0.002, 0.07, 0.4, 2500, 8000).tone(0, 0.045, 0.6, 220, 65, 0.02).done(0.95)),
+    // One second of whole waves without soft ends, so that it goes round without a seam.
+    ring: [Float32Array.from({ length: rate }, (_, i) => Math.sin((TAU * 5200 * i) / rate))],
   }
 }

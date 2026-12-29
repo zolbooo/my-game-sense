@@ -117,3 +117,41 @@ describe('a flash', () => {
     }
   })
 })
+
+describe('a blind player', () => {
+  const blind = (sim: Sim, hold: number, clear: number): void => { sim.player.blind = { t: sim.time, hold: sim.time + hold, end: sim.time + hold + clear } }
+  const rings = (): Source[] => started.filter(s => s.o.loop && s.on)
+  const later = (r: Rig, sec: number): void => { r.sim.time += sec; r.sound.update(r.sim, null) }
+
+  it('hears one quiet ringing that fades as the white fades', () => {
+    const r = rig(48000), own = peak(r.send(shot)[0])
+    later(r, 0); expect(rings()).toHaveLength(0)
+    blind(r.sim, 1, 2)
+    later(r, 0.1); expect(rings()).toHaveLength(1)
+    const [ring] = rings(), full = peak(ring)
+    expect(full).toBeGreaterThan(0); expect(full).toBeLessThan(own / 30)
+    later(r, 0.8); expect(peak(ring)).toBe(full)
+    later(r, 1.1); expect(peak(ring)).toBeLessThan(full * 0.6); expect(peak(ring)).toBeGreaterThan(0)
+    later(r, 0.9); expect(peak(ring)).toBeLessThan(full * 0.02); expect(rings()).toEqual([ring])
+    later(r, 0.2); expect(ring.on).toBe(false); expect(rings()).toHaveLength(0)
+  })
+  it('hears everything else duller until he sees again', () => {
+    const r = rig(48000), tone = (): number => Math.min(...way(r.send(flash('pop'))[0]).map(p => p.o.frequency === undefined ? Infinity : p.frequency.value)), clear = tone()
+    blind(r.sim, 1, 1)
+    later(r, 0.5); expect(tone()).toBeLessThan(clear / 4); expect(way(rings()[0]).some(p => p.o.frequency !== undefined), 'the ringing itself').toBe(false)
+    later(r, 1); expect(tone()).toBeGreaterThan(clear / 4); expect(tone()).toBeLessThan(clear)
+    later(r, 1); expect(tone()).toBe(clear)
+  })
+  it('hears no ringing in a pause, and the rest of it afterwards', () => {
+    const r = rig()
+    blind(r.sim, 1, 2); later(r, 0.1)
+    r.sound.duck(true); expect(rings()).toHaveLength(0)
+    later(r, 0); later(r, 0); expect(rings()).toHaveLength(0)
+    r.sound.duck(false); later(r, 0); expect(rings()).toHaveLength(1)
+  })
+  it('hears none once he is dead', () => {
+    const r = rig()
+    blind(r.sim, 1, 2); later(r, 0.1); expect(rings()).toHaveLength(1)
+    r.sim.player.alive = false; later(r, 0.1); expect(rings()).toHaveLength(0)
+  })
+})

@@ -22,9 +22,11 @@ const UNDERFOOT: Partial<Record<Material, Sample>> = { metal: 'step-metal', wood
 const FLASH: Record<Extract<SimEvent, { type: 'flash' }>['what'], { gain: number; range: number; rank: number }> = {
   throw: { gain: 0.28, range: 28, rank: 2 }, bounce: { gain: 0.36, range: 43, rank: 3 }, pop: { gain: 0.33, range: 70, rank: 4 },
 }
+/** For a player who sees nothing but white: level of the ringing, about that of his own steps, and Hz from which on everything else is dull. */
+const RING = 0.008, DULL = 2500
 
 interface Voice { src: AudioBufferSourceNode; rank: number; gain: number }
-interface Play { gain: number; at?: V3; rate?: number; delay?: number; /** Who keeps a voice when there are too many. Steps outrank shots. */ rank?: number; /** 0..1, how much treble the air has taken. */ air?: number; muffled?: boolean; /** -1 full left to 1 full right. */ side?: number; /** 0 beside or ahead, 1 straight behind. */ back?: number }
+interface Play { gain: number; at?: V3; rate?: number; delay?: number; /** Goes round until it is stopped. */ loop?: boolean; /** Who keeps a voice when there are too many. Steps outrank shots. */ rank?: number; /** 0..1, how much treble the air has taken. */ air?: number; muffled?: boolean; /** -1 full left to 1 full right. */ side?: number; /** 0 beside or ahead, 1 straight behind. */ back?: number }
 
 /** Falls steadily from 1 to nothing at `range`, with half left after a bit more than a third of the way. */
 const fade = (d: number, range: number): number => Math.max(0, 1 - d / range) ** 1.53
@@ -40,6 +42,12 @@ export class Sound implements SoundApi {
   private bank = new Map<Sample, AudioBuffer[]>()
   private last = new Map<Sample, number>()
   private world: GainNode
+  /** The way into `world` for everything but the ringing. Wide open unless the player is blind. */
+  private ears: BiquadFilterNode
+  private ring: GainNode
+  private ringing: AudioBufferSourceNode | null = null
+  /** How blind the ears think he is. */
+  private white = 0
   private menu: GainNode
   private out: GainNode
   private voices: Voice[] = []
@@ -55,6 +63,8 @@ export class Sound implements SoundApi {
       this.bank.set(name, takes.map(d => { const b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d, 0); return b }))
     }
     this.world = c.createGain(); this.menu = c.createGain(); this.out = c.createGain()
+    this.ears = new BiquadFilterNode(c, { type: 'lowpass', Q: -3, frequency: c.sampleRate / 2 }); this.ring = new GainNode(c, { gain: 0 })
+    this.ears.connect(this.world); this.ring.connect(this.world)
     // The compressor adds make-up gain by itself, so that is taken back out. What still overshoots is bent, never clipped.
     const limiter = new DynamicsCompressorNode(c, { threshold: LIMIT, knee: 0, ratio: RATIO, attack: 0.001, release: 0.09 })
     const trim = new GainNode(c, { gain: 10 ** ((0.6 * LIMIT * (1 - 1 / RATIO)) / 20) })
@@ -74,7 +84,7 @@ export class Sound implements SoundApi {
     if (on === this.ducked) return
     this.ducked = on
     this.world.gain.setTargetAtTime(on ? 0 : 1, this.c.currentTime, 0.02)
-    if (on) this.stopReload()
+    if (on) { this.stopReload(); this.deafen(0) }
   }
 
   ui(kind: 'good' | 'bad' | 'level' | 'click'): void { this.play(kind, { gain: kind === 'level' ? 0.4 : 0.28 }, this.menu) }
@@ -134,6 +144,7 @@ export class Sound implements SoundApi {
 
   update(sim: Sim, bomb: BombView | null): void {
     this.listen(sim)
+    this.deafen(this.ducked || !sim.player.alive ? 0 : sim.blind)
     if (this.reload.length && !sim.weapon.reloading) this.stopReload()
     if (!bomb || bomb.left <= 0 || this.ducked) { this.nextBeep = 0; return }
     // A set may beep by itself with the 'beep' cue. Then this stays quiet.
@@ -141,6 +152,18 @@ export class Sound implements SoundApi {
     const gap = beepGap(this.p, bomb.left)
     if (Math.abs(this.nextBeep - sim.time) > 1.1) this.nextBeep = sim.time
     if (sim.time >= this.nextBeep) { this.nextBeep = sim.time + gap; this.beep(sim, bomb.pos) }
+  }
+
+  /** As long as the player sees white his ears ring and the rest of the world is dull. */
+  private deafen(white: number): void {
+    if (!white && !this.white) return
+    this.white = white
+    const t = this.c.currentTime, top = this.c.sampleRate / 2
+    // Not at once: the crack of the flash itself has to come through.
+    this.ears.frequency.setTargetAtTime(top * (DULL / top) ** white, t, 0.06)
+    this.ring.gain.setTargetAtTime(RING * white ** 2, t, 0.06)
+    if (white) this.ringing ??= this.play('ring', { gain: 1, loop: true }, this.ring)
+    else { this.ringing?.stop(t + 0.4); this.ringing = null }
   }
 
   private beep(sim: Sim, pos: V3): void {
@@ -171,14 +194,14 @@ export class Sound implements SoundApi {
     this.play(name, { ...o, at, gain: muffled ? gain * 0.62 : gain, muffled, side: Math.sin(a) * flat, back: Math.max(0, -Math.cos(a)) * flat })
   }
 
-  private play(name: Sample, o: Play, bus = this.world): AudioBufferSourceNode | null {
+  private play(name: Sample, o: Play, bus: AudioNode = this.ears): AudioBufferSourceNode | null {
     const c = this.c
     // Sources started while the browser holds sound back would all go off together later.
     if (c instanceof AudioContext && c.state !== 'running') return null
     const takes = this.bank.get(name)!, prev = this.last.get(name) ?? -1
     const i = takes.length > 1 ? (prev + 1 + Math.floor(Math.random() * (takes.length - 1))) % takes.length : 0
     this.last.set(name, i)
-    const src = new AudioBufferSourceNode(c, { buffer: takes[i], playbackRate: o.rate ?? 1 }), vol = new GainNode(c, { gain: o.gain })
+    const src = new AudioBufferSourceNode(c, { buffer: takes[i], playbackRate: o.rate ?? 1, loop: o.loop }), vol = new GainNode(c, { gain: o.gain })
     if (o.at) {
       const rank = o.rank ?? 0
       if (this.voices.length >= VOICES) {

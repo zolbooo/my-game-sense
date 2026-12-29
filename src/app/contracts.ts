@@ -40,7 +40,7 @@ export interface SoundApi {
   setVolume(v: number): void
   setProfile(p: GameProfile): void
   event(e: SimEvent, sim: Sim): void
-  /** Once a frame: listener position, bomb beeps. */
+  /** Once a frame: listener position, bomb beeps, the ringing ears of a blind player. */
   update(sim: Sim, bomb: BombView | null): void
   /** Mute the world while a menu, a result or a question is up. */
   duck(on: boolean): void
