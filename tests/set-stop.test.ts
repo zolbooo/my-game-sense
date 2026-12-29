@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { headOf, sight } from '../src/core/body'
 import type { GameId } from '../src/core/profile'
-import { v3 } from '../src/core/vec'
+import { DEG, v3, wrap, yawTo } from '../src/core/vec'
 import { stop } from '../src/skills/stop'
 import { Hands } from '../src/stage/hands'
 import { HeadlessStage } from '../src/stage/headless'
@@ -64,6 +64,29 @@ describe('stop', () => {
     it(`stop ${game}: one mark for each crossing, also when he stays in the gap after it`, async () => {
       const { s, r, calls } = await cross(game, 1, 9001, (sim, h, hands) => { const stay = !sim.actors.some(a => a.alive) && Math.abs(sim.player.pos.x) < h.gap / 2; if (stay) hands.still(sim); return stay })
       expect(calls).toBe(20); expect(ticks(s)).toBeGreaterThanOrEqual(16); expect(r.facts.join(' ')).not.toContain('No shot')
+    })
+
+    it(`stop ${game}: wherever the set puts him, he sees both edges of the gap`, async () => {
+      const put = { 'in a new place': 0, 'back after a death': 0, 'back behind the block': 0 }, sides = new Set<number>()
+      // At tier 1 he stays in the gap after each kill, at tier 4 he waits there until he is shot.
+      for (const tier of [1, 4]) for (const seed of [9001, 9002, 9003]) {
+        let was: HeadlessStage['sim']['player'] | null = null
+        await cross(game, tier, seed, (sim, h, hands) => {
+          const p = sim.player
+          if (p !== was) {
+            put[h.rep % 4 === 0 ? 'in a new place' : was!.alive ? 'back behind the block' : 'back after a death']++
+            was = p; sides.add(Math.sign(p.pos.x))
+            // The narrowest usual screen, 4:3 in Valorant, shows 43 degrees to each side.
+            for (const x of [-h.gap / 2, h.gap / 2]) expect(Math.abs(wrap(yawTo(p.pos, v3(x, 0, -1.2)) - p.yaw)) / DEG, `crossing ${h.rep + 1}`).toBeLessThan(40)
+          }
+          const inside = Math.abs(p.pos.x) < h.gap / 2 - 1
+          if (tier === 1 && (!inside || sim.actors.some(a => a.alive))) return false
+          if (inside) hands.still(sim); else hands.push(sim, h.dir, 0)
+          return true
+        })
+      }
+      for (const [how, n] of Object.entries(put)) expect(n, how).toBeGreaterThan(3)
+      expect(sides.size, 'sides').toBe(2)
     })
 
     it(`stop ${game}: nobody appears in view of someone who stands back from the block`, async () => {

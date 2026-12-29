@@ -4,7 +4,7 @@ import { headOf, makeBody, sight } from '../core/body'
 import type { ShotRec } from '../core/telemetry'
 import { median } from '../core/telemetry'
 import type { V3 } from '../core/vec'
-import { dist2d, v3 } from '../core/vec'
+import { DEG, dist2d, v3 } from '../core/vec'
 import type { Box } from '../core/world'
 import { box, span } from '../core/world'
 import { duel, fallen } from '../stage/duel'
@@ -42,6 +42,8 @@ export const stop: SetDef = {
     let good = 0, moving = 0, late = 0, walked = 0, none = 0, died = 0, movingHits = 0, steadyHits = 0, steadyShots = 0
     const speeds: number[] = [], times: number[] = [], spots: V3[] = []
     let gap = 6, side: 1 | -1 = rng.sign(), depth = 12
+    /** Behind his block, turned half way to the gap: straight ahead he would see nothing but the block. */
+    const start = (): [V3, number] => [v3(side * (gap / 2 + 1.7), 0, 0), side * 45 * DEG]
     const build = (): void => {
       gap = family === 'alley' ? rng.range(4.8, 5.6) : rng.range(6, 7.2)
       depth = T.far + 3
@@ -54,7 +56,7 @@ export const stop: SetDef = {
         const x = d * rng.range(gap / 2 + 0.2, w - 0.8), z = -rng.range(T.near * 0.5, T.near - 1)
         boxes.push(family === 'yard' ? box(x, z, 1.1, 1.1, 1.1, 'crate') : family === 'alley' ? box(x, z, 0.7, 2.4, 2.4, 'wood') : box(x, z, 1.6, 0.9, 2.2, 'metal'))
       }
-      s.load(boxes, v3(side * (gap / 2 + 1.7), 0, 0), 0)
+      s.load(boxes, ...start())
     }
     const inSight = (a: Actor): boolean => sight(sim.world, sim.eye(1), a, game).any
     /** Of a handful of random places out of the player's sight, the one farthest from everywhere someone has stood in this set. */
@@ -69,12 +71,12 @@ export const stop: SetDef = {
     const hidden = (): boolean => Math.abs(sim.player.pos.x) > gap / 2 + 1.25 && sim.player.pos.z > -1.2
     for (let i = 0; i < REPS; i++) {
       if (i % BLOCK === 0) { await fallen(s); build() }
-      else if (!sim.player.alive) { sim.actors = []; sim.respawn(v3(side * (gap / 2 + 1.7), 0, 0), 0) }
+      else if (!sim.player.alive) { sim.actors = []; sim.respawn(...start()) }
       sim.player.hp = 100
       // The next one arrives once the player is behind a block again.
       const back = sim.time
       if (i > 0) s.clock?.({ label: 'Get behind a block', of: BACK, left: () => (hidden() ? BACK : BACK - (sim.time - back)) })
-      if (!(await s.until(hidden, BACK))) sim.respawn(v3(side * (gap / 2 + 1.7), 0, 0), 0)
+      if (!(await s.until(hidden, BACK))) sim.respawn(...start())
       side = sim.player.pos.x > 0 ? 1 : -1
       sim.actors = sim.actors.filter(a => a.alive)
       if (sim.weapon.ammo < game.rifle.mag) { sim.weapon.ammo = game.rifle.mag; sim.weapon.reloadUntil = 0 }
