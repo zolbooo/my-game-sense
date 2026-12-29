@@ -309,7 +309,7 @@ describe('the last round', () => {
   }
   it('names its checks and clocks on the card, and lists the missed ones he got to, three at most', async () => {
     const card = finalRound.limit!(5, PROFILES.cs2)!, names = Object.values(SETS).map(d => d.title)
-    for (const x of ['7 of 10 checks, one for each skill except flashes', 'within 2.5 s', '5 s or more to spare', 'listed after the round']) expect(card).toContain(x)
+    for (const x of ['7 of 10 checks, one for each skill except flashes', 'within 2.5 s', 'listed after the round']) expect(card).toContain(x)
     // The ten checks and flashes are all the skills there are.
     expect(names).toHaveLength(11)
     let early = 0, listed = 0
@@ -323,6 +323,20 @@ describe('the last round', () => {
       if (/ [0-9] s\.$/.test(say[0])) { early++; expect(say.length, say.join(' | ')).toBeLessThanOrEqual(4) }
     }
     expect(early, 'rounds over within ten seconds').toBeGreaterThan(5); expect(listed).toBeGreaterThan(5)
+  })
+  it('counts the time to defuse as the clock shows it, on the card and in the result', async () => {
+    for (const game of ['cs2', 'val'] as const) {
+      const needed = PROFILES[game].defuseTime + 5, late: number[] = []
+      expect(finalRound.limit!(1, PROFILES[game])).toContain(`start the defuse with ${needed} s or more left`)
+      for (let i = 0; i < 6; i++) {
+        const s = new HeadlessStage(game, 4000 + i * 17 + 1), plays = finalRound.pilot(finalRound.best(1, PROFILES[game]), s, 1)
+        // Stands on it until it is too late for the check, but not for the defuse.
+        s.sim.pilot = sim => { plays(sim); if (((s.hint as { clock?: () => number | null }).clock?.() ?? 99) > needed - 2) sim.input.use = false }
+        const said = /^Not met, Past the gap: first defuse started with ([\d.]+) s left, (\d+) needed\.$/.exec((await finalRound.run(s, 1)).say!.find(l => l.includes('Past the gap')) ?? '')
+        if (said) { late.push(Number(said[1])); expect(Number(said[2])).toBe(needed) }
+      }
+      expect(late.length).toBeGreaterThan(3); expect(Math.max(...late)).toBeLessThan(needed)
+    }
   })
   it('shows the time to trade while it runs, and only then', async () => {
     let ran = 0

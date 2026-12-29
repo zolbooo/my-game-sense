@@ -778,7 +778,7 @@ export const finalRound: SetDef = {
   skill: 'clutch',
   title: 'The whole round',
   brief: 'One life. Get to the site, past whoever is on the way, and defuse (hold E). A team-mate waits in the second room and goes in first.',
-  limit: () => `Pass: defuse it alive and meet ${FINAL_BAR} of 10 checks, one for each skill except flashes, listed after the round. Two have a clock: kill whoever shot your team-mate within ${TRADE} s, and start the defuse with ${SPARE} s or more to spare.`,
+  limit: (_, game) => `Pass: defuse it alive and meet ${FINAL_BAR} of 10 checks, one for each skill except flashes, listed after the round. Two have a clock: kill whoever shot your team-mate within ${TRADE} s, and start the defuse with ${game.defuseTime + SPARE} s or more left.`,
   about: `One unbroken round against 4 bots one after another: one behind the first corner, one crossing the end of a long lane, one who kills the team-mate, one who comes back when the defuse starts. A pass is the defuse, alive, plus ${FINAL_BAR} of 10 silent checks, one for each skill but flash: placement (median crosshair error when a head came into view), first (first bullets that hit), stop (shots at accurate speed), spray (no burst over ${BURST} bullets beyond ${FAR} m, and the long duel won), peek (${OFF_CORNER} m or more off the first corner when the enemy behind it came into view), clear (corners by the site door looked at before the defuse), sound (crosshair within ${NEAR_STEPS} deg of the last enemy as he came through the door, his steps were audible for over a second), timing (on the bomb with ${SPARE} s or more to spare), trade (killer of the team-mate dead within ${TRADE} s, or the team-mate alive), clutch (defused and alive). Time on the bomb in the last enemy's view is only reported.`,
   tiers: ['plant after 34 s, slow enemies', 'plant after 32 s, slow enemies', 'plant after 30 s, slow enemies', 'plant after 28 s, sharper enemies', 'plant after 24 s, sharper still'],
 
@@ -879,7 +879,7 @@ export const finalRound: SetDef = {
       peek: gap === null ? null : `${gap.toFixed(2)} m off the first corner, ${OFF_CORNER} m needed`,
       clear: clearedFirst === null ? null : `${looked.filter(x => x > 0.08).length} of 2 corners by the site door looked at, both needed before the defuse`,
       sound: sound === null ? null : `crosshair ${Math.round(sound)} degrees off the last enemy as he came in, ${NEAR_STEPS} or less needed`,
-      timing: spare === null ? null : `first defuse started with ${spare.toFixed(1)} s to spare, ${SPARE} needed`,
+      timing: !first ? null : `first defuse started with ${Math.floor(first.left * 10) / 10} s left, ${first.need + SPARE} needed`,
       trade: traded !== null ? `the enemy who shot the team-mate died ${traded.toFixed(1)} s later, ${TRADE} or less needed` : went ? 'the enemy in the second room was not killed' : null,
     }
     const met = Object.values(checks).filter(Boolean).length
