@@ -559,10 +559,10 @@ async function defuse(s: Stage, plan: Plan, room: Room, home: Room, kind: GoKind
 export const clutch: SetDef = {
   skill: 'clutch',
   title: 'Last one alive',
-  brief: 'Planted in your room: hide there, where you cannot see it, and shoot the enemy once he really defuses. In the other room: look into both marked corners, then defuse with E. Let go and turn when you hear steps.',
+  brief: 'Planted in your room: hide there, where you cannot see it. Shoot when the enemy really defuses. In the other room: look into both marked corners, then defuse with E. Let go and turn when you hear steps.',
   limit: (tier, game) => [
-    `A defuse takes ${needOf(game)} s.`,
-    tier > 1 && tier < 5 ? 'A fake stops within a second.' : '',
+    `Defuse: ${needOf(game)} s.`,
+    tier > 1 ? 'A fake stops within a second.' : '',
     `Under ${roomy(game)} s left, skip the corners.`,
     tier > 4 ? 'No time to defuse: stay out.' : '',
     `Pass: ${EACH} of ${REPS / 2} in each role, ${WINS} rounds won.`,
