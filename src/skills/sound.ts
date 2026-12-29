@@ -8,7 +8,7 @@ import type { V3 } from '../core/vec'
 import { DEG, dist2d, pitchTo, scale, v3, wrap, yawTo } from '../core/vec'
 import type { Box } from '../core/world'
 import { span } from '../core/world'
-import { duel } from '../stage/duel'
+import { duel, fallen } from '../stage/duel'
 import { Hands } from '../stage/hands'
 import type { SetDef, Stage } from '../stage/types'
 
@@ -336,6 +336,7 @@ export const sound: SetDef = {
         byKind.set(kind, [k[0] + (ok ? 1 : 0), k[1] + 1])
         s.progress(i + 1, REPS, ok, why)
         await s.wait(0.4)
+        await fallen(s)
       }
     } finally { quiet() }
     const facts: string[] = []

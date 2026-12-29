@@ -10,7 +10,7 @@ import type { V3 } from '../core/vec'
 import { dist2d, v3, wrap, yawTo } from '../core/vec'
 import type { Box, Material } from '../core/world'
 import { World, span } from '../core/world'
-import { duel } from '../stage/duel'
+import { duel, fallen } from '../stage/duel'
 import { Hands } from '../stage/hands'
 import { NOTICE, noticed } from '../stage/looked'
 import type { Pilot, SetDef, Stage } from '../stage/types'
@@ -611,6 +611,7 @@ export const clutch: SetDef = {
         }, 20)
         sim.actors = sim.actors.filter(a => !a.alive)
         if (lost) await s.wait(1.6); else if (sim.player.alive) await s.wait(0.4)
+        await fallen(s)
         if (lost) s.tip?.(null)
       }
     } finally { s.bomb(null); s.places?.(null) }

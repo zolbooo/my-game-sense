@@ -7,7 +7,7 @@ import { median } from '../core/telemetry'
 import type { V3 } from '../core/vec'
 import { DEG, dist2d, v3, wrap, yawTo } from '../core/vec'
 import { World } from '../core/world'
-import { duel } from '../stage/duel'
+import { duel, fallen } from '../stage/duel'
 import { Hands } from '../stage/hands'
 import type { SetDef } from '../stage/types'
 import type { Door, House, Slit, Wall } from './sound'
@@ -289,6 +289,7 @@ export const timing: SetDef = {
         byKind.set(GROUPS[kind], [g[0] + (ok ? 1 : 0), g[1] + 1])
         s.progress(++i, REPS, ok, why)
         await s.wait(0.4)
+        await fallen(s)
       }
     }
     const facts: string[] = []

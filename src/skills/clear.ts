@@ -10,7 +10,7 @@ import type { V3 } from '../core/vec'
 import { DEG, dist2d, v3, yawTo } from '../core/vec'
 import type { Box } from '../core/world'
 import { span } from '../core/world'
-import { duel } from '../stage/duel'
+import { duel, fallen } from '../stage/duel'
 import { Hands } from '../stage/hands'
 import { NOTICE, noticed } from '../stage/looked'
 import type { SetDef } from '../stage/types'
@@ -327,7 +327,7 @@ export const clear: SetDef = {
       const ok = why === ''
       if (ok) { good++; if (foe) goodLoud++ }
       s.progress(i + 1, REPS, ok, why)
-      if (!next && alive) { await s.wait(0.5); await finish() }
+      if (!next && alive) { await s.wait(0.5); await finish(); await fallen(s) }
     }
     s.places?.(null)
     const quiet = opens.length, facts: string[] = []

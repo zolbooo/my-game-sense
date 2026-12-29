@@ -7,7 +7,7 @@ import type { V3 } from '../core/vec'
 import { dist2d, v3 } from '../core/vec'
 import type { Box } from '../core/world'
 import { box, span } from '../core/world'
-import { duel } from '../stage/duel'
+import { duel, fallen } from '../stage/duel'
 import { Hands } from '../stage/hands'
 import type { SetDef } from '../stage/types'
 
@@ -68,7 +68,7 @@ export const stop: SetDef = {
     }
     const hidden = (): boolean => Math.abs(sim.player.pos.x) > gap / 2 + 1.25 && sim.player.pos.z > -1.2
     for (let i = 0; i < REPS; i++) {
-      if (i % BLOCK === 0) build()
+      if (i % BLOCK === 0) { await fallen(s); build() }
       else if (!sim.player.alive) { sim.actors = []; sim.respawn(v3(side * (gap / 2 + 1.7), 0, 0), 0) }
       sim.player.hp = 100
       // The next one arrives once the player is behind a block again.

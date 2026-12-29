@@ -5,7 +5,7 @@ import { median } from '../core/telemetry'
 import { DEG, clamp, dist2d, mad, norm, sub, v3 } from '../core/vec'
 import type { Box } from '../core/world'
 import { box, span } from '../core/world'
-import { duel } from '../stage/duel'
+import { duel, fallen } from '../stage/duel'
 import { Hands } from '../stage/hands'
 import { SAME } from '../stage/looked'
 import type { SetDef } from '../stage/types'
@@ -88,7 +88,7 @@ export const peek: SetDef = {
     try {
       for (const [i, kind] of deal.entries()) {
         const clear = (): Promise<boolean> => s.until(() => !sim.player.alive || !sim.actors.some(a => a.alive && inSight(a)), 60)
-        if (i % BLOCK === 0) { await clear(); build(i) }
+        if (i % BLOCK === 0) { await clear(); await fallen(s); build(i) }
         /** duel() has given the last death its beat. One on the way here needs its own. */
         const down = !sim.player.alive
         const r = rooms[i % BLOCK], m = r.m, before = rooms[i % BLOCK - 1], far = r.wall - r.thick
@@ -106,7 +106,7 @@ export const peek: SetDef = {
         if (stuck || !sim.player.alive) put()
         sim.player.hp = 100
         if (sim.weapon.ammo < game.rifle.mag) { sim.weapon.ammo = game.rifle.mag; sim.weapon.reloadUntil = 0 }
-        sim.actors = sim.actors.filter(a => a.alive && inSight(a))
+        sim.actors = sim.actors.filter(inSight) // dead or alive, nobody goes while he can be seen
 
         const post = (depth: number, k: number): Actor => {
           const x = r.edge + m * k * depth, z = far - depth, look = v3(r.edge + m * (0.3 - k * depth * 0.4), 0, r.wall + depth * 0.6), swing = kind === 'swing'

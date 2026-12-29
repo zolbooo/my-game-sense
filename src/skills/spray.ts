@@ -7,7 +7,7 @@ import type { V3 } from '../core/vec'
 import { DEG, clamp, dirFrom, dist, dist2d, mad, pitchTo, v3, yawTo } from '../core/vec'
 import type { Box } from '../core/world'
 import { box, span } from '../core/world'
-import { duel } from '../stage/duel'
+import { duel, fallen } from '../stage/duel'
 import { Hands } from '../stage/hands'
 import type { SetDef } from '../stage/types'
 
@@ -121,7 +121,7 @@ export const spray: SetDef = {
     })
     try {
       for (const [i, range] of deal.entries()) {
-        if (i - built >= BLOCK || sim.player.pos.z < -LONG + T.far[1] + 4) build(i)
+        if (i - built >= BLOCK || sim.player.pos.z < -LONG + T.far[1] + 4) { await fallen(s); build(i) }
         else if (!sim.player.alive) { sim.actors = []; sim.respawn({ ...sim.player.pos }, 0) }
         s.hint = { rep: i }
         // The next one comes once the player has moved on, or tires of waiting.

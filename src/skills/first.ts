@@ -9,7 +9,7 @@ import type { V3 } from '../core/vec'
 import { DEG, dist, dist2d, mad, mix, v3, wrap, yawTo } from '../core/vec'
 import type { Box } from '../core/world'
 import { box, span } from '../core/world'
-import { duel } from '../stage/duel'
+import { duel, fallen } from '../stage/duel'
 import { Hands } from '../stage/hands'
 import type { SetDef } from '../stage/types'
 
@@ -159,7 +159,7 @@ export const first: SetDef = {
     }
 
     for (let i = 0; i < REPS; i++) {
-      if (i % BLOCK === 0) build()
+      if (i % BLOCK === 0) { await fallen(s); build() }
       else if (!sim.player.alive) { sim.actors = []; sim.respawn(v3(0, 0, 0), 0) }
       sim.player.hp = 100
       if (sim.weapon.ammo < game.rifle.mag) { sim.weapon.ammo = game.rifle.mag; sim.weapon.reloadUntil = 0 }

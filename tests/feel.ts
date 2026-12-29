@@ -11,11 +11,17 @@ async function watch(def: SetDef, game: GameId, tier: number, seed: number, orde
   const s = new HeadlessStage(game, seed), { sim } = s, broken = new Set<string>(), places: V3[] = [], met = new Set<number>()
   sim.pilot = def.pilot(orders, s, tier)
   let inView: number[] = [], shotAt = 0
+  /** Those shot in view, and when. A fall takes half a second. */
+  const falling = new Map<number, number>()
   sim.on(e => { if (e.type === 'shot' && e.who !== 0) shotAt++ })
   const step = sim.step.bind(sim)
   sim.step = () => {
     const here = new Set(sim.actors.map(a => a.id))
     if (sim.player.alive && inView.some(id => !here.has(id))) broken.add('a living enemy vanished while in view')
+    for (const [id, t] of falling) {
+      if (!sim.player.alive || sim.time - t > 0.5) falling.delete(id)
+      else if (!here.has(id)) broken.add('someone shot was gone before he had fallen')
+    }
     if (sim.player.god) broken.add('the player cannot be hurt')
     if (!sim.control.fire) broken.add('the gun is locked')
     for (const a of sim.actors) {
@@ -24,6 +30,7 @@ async function watch(def: SetDef, game: GameId, tier: number, seed: number, orde
       if (sim.weapon.infinite) broken.add('the magazine never runs out')
     }
     step()
+    for (const a of sim.actors) if (!a.alive && inView.includes(a.id)) falling.set(a.id, sim.time)
     inView = []
     if (!sim.player.alive) return // after a death the set may start over
     const eye = sim.eye(1)

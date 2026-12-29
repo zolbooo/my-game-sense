@@ -9,7 +9,7 @@ import type { V3 } from '../core/vec'
 import { DEG, clamp, dist2d, v3, wrap, yawTo } from '../core/vec'
 import type { Box } from '../core/world'
 import { box, span } from '../core/world'
-import { duel } from '../stage/duel'
+import { duel, fallen } from '../stage/duel'
 import { Hands } from '../stage/hands'
 import type { SetDef } from '../stage/types'
 
@@ -322,7 +322,7 @@ export const trade: SetDef = {
         if (!why) { good++; got[kinds[i]]++ }
         s.progress(++i, REPS, !why, why)
       }
-      if (k === sites.length - 1 && sim.player.alive) await s.wait(0.5)
+      if (k === sites.length - 1 && sim.player.alive) { await s.wait(0.5); await fallen(s) }
     }
     const facts: string[] = []
     if (gaps.length) facts.push(`Typical distance to the team-mate when the first shot fell: ${median(gaps).toFixed(1)} m. ${tooFar} times over ${T.far} m${T.near ? `, ${tooNear} times under ${T.near} m` : ''}.${nearN >= 6 && gaps.length - nearN >= 6 ? ` Traded ${nearOk} of ${nearN} from within 4 m, ${farOk} of ${gaps.length - nearN} from farther.` : ''}`)
