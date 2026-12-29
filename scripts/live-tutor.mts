@@ -95,7 +95,7 @@ async function play(): Promise<void> {
   moments.push(...fresh)
   const changes = book.record([{ skill, tier, layout: result.layout, pass: result.pass, review }], Date.now())
   pending = now()
-  await tell(report({ def, tier, review, result, changes, moments: fresh, past, next: [pending, ...planner.queue], ask: planner.askBlocked(), cue: planner.cueBlocked() }, book))
+  await tell(report({ game: PROFILES[game], def, tier, review, result, changes, moments: fresh, past, next: [pending, ...planner.queue], ask: planner.askBlocked(), cue: planner.cueBlocked() }, book))
   past.push({ skill, tier, pass: result.pass, score: result.score })
 }
 

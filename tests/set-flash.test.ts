@@ -137,7 +137,7 @@ class Screen extends HeadlessStage {
     if (f.top[f.top.length - 1] !== top.label) f.top.push(top.label)
     const on = !!bar && (bar.on ? bar.on() : bar.left() < bar.of), blind = f.men.some(m => m.a.alive && sim.isBlind(m.a))
     if (on && f.bar[f.bar.length - 1] !== bar.label) f.bar.push(bar.label)
-    if (on && this.tier > 2) this.bad.add('a bar under the crosshair from tier 3 up')
+    if (on && this.tier > 2) this.bad.add('a bar above the crosshair from tier 3 up')
     if (on && !blind && bar.left() > 0.02) this.bad.add('the bar says that he is blind and he is not')
     if (!on && blind && this.tier < 3 && f.h.kind === 'mine' && f.own && sim.time > f.own.t + 0.02 && f.own.t + f.men[0].blind > sim.time + 0.02) this.bad.add('he is blind and the bar does not say so')
   }
