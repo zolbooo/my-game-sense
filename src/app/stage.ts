@@ -34,6 +34,13 @@ export interface Start {
   lesson?: boolean
   /** Ends the run early, as if the player had left. */
   cap?: { reps?: number; sec: number }
+  /** Crosses in a row that end the run with Enough. */
+  enough?: number
+}
+
+/** Thrown out of a set when so many tries in a row were lost, see Start.enough. */
+export class Enough extends Error {
+  constructor(readonly won: number, readonly done: number, readonly total: number) { super('too many crosses in a row'); this.name = 'Enough' }
 }
 
 const sec = (v: number): string => `${Math.max(0, v).toFixed(2)} s`
@@ -73,6 +80,7 @@ export class BrowserStage implements Stage {
   whys: string[] = []
   private lesson = false
   private cap: { reps: number; t: number } | null = null
+  private enough = Infinity
   private planted: BombView | null = null
   private clocks: { top: Clock | null; near: Clock | null } = { top: null, near: null }
   private bar = false
@@ -113,6 +121,7 @@ export class BrowserStage implements Stage {
     s.holdFire = 0; s.flashLeft = 0; s.pilot = o.pilot ?? null
     this.hint = {}; this.acc = 0; this.marks = []; this.whys = []; this.lesson = o.lesson ?? false
     this.cap = o.cap ? { reps: o.cap.reps ?? Infinity, t: s.time + o.cap.sec } : null
+    this.enough = o.enough ?? Infinity
     this.past = null; this.paused = false; this.live = true
     this.clearAt.cue = o.cap ? Infinity : s.time + CUE_SEC
     this.hud.progress(0, 0, []); this.hud.recap(null)
@@ -156,6 +165,8 @@ export class BrowserStage implements Stage {
     if (done > 0) { this.marks[done - 1] = ok; this.whys[done - 1] = ok === false ? why ?? '' : '' }
     this.hud.progress(done, total, this.marks, why)
     if (done > this.fell) { this.fell = Infinity; this.hud.recap(null) }
+    const lost = this.marks.slice(-this.enough).filter(m => m === false).length
+    if (done < total && lost >= this.enough) throw new Enough(this.marks.filter(m => m === true).length, done, total)
   }
   moment(label: string, truth: string, actor: number | null = null): void {
     this.moments = [...this.moments, makeMoment(this.sim, label, truth, actor, this.count++)].slice(-KEEP)

@@ -36,7 +36,7 @@ shell or web access.
 |---|---|
 | Guard: confirm intent | Before anything else, once: sensitivity, with a room to check it by turning and to set it from one full-turn swipe. Then the first screen: warm up on the range, or train? The range has no tutor and no levels. |
 | 4-10 subskills, two-level tree | 11 skills in two branches, Hands and Head. |
-| Diagnostic, 3-5 probes, no teaching | Five played sets that between them touch every skill but flashes, which start unmeasured. No cues, no questions, no scores until the end. |
+| Diagnostic, 3-5 probes, no teaching | Five played sets that between them touch every skill but flashes, which start unmeasured. No cues, no questions, no scores until the end. See "The opening". |
 | Skill map, 0-5, on every level change | Shown between sets when a level changes, and on Tab. Untested skills show "?". |
 | One question at a time, nothing after it | One, on its own screen, then straight back to play. |
 | Wrong: narrower question, explain after 2-3 failures | Wrong: a set that exposes it. Three failed sets on one skill: Claude may explain, in at most two sentences. |
@@ -79,6 +79,14 @@ utility, economy, line-ups, agents and real maps are left out.
 - The diagnostic places a skill at 3 at most.
 - A failed set removes one held pass. A failed review is played once more; failing that too drops one level.
 - Pass marks are fixed and difficulty moves. Aim sets are 20 reps with a bar of 15, or 14 for Crossing.
+
+## The opening
+
+The first five sets find the levels. They are played at tier 3, so a beginner loses most of the tries in them.
+
+- Six lost tries in a row end a set. It counts with what was won until then, out of its whole length. What it would have
+  measured on the side stays unmeasured, because so few tries say little about that. The player reads why it ended, and the
+  tutor's report says that it was cut short.
 
 ## It has to feel like the game
 

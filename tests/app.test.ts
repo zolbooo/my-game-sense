@@ -6,8 +6,8 @@ import { Course } from '../src/app/course'
 import { held, Input, refusal } from '../src/app/input'
 import { brief, report, REPORT_MAX } from '../src/app/report'
 import type { Deps, Screens } from '../src/app/session'
-import { measured, pickNext, probesLeft, Session, teachable, weakest } from '../src/app/session'
-import { BrowserStage, recap } from '../src/app/stage'
+import { DIAGNOSTIC, DIAGNOSTIC_TIER, measured, pickNext, probesLeft, Session, teachable, weakest } from '../src/app/session'
+import { BrowserStage, Enough, recap } from '../src/app/stage'
 import type { Saved } from '../src/app/store'
 import { fresh, read } from '../src/app/store'
 import { askFault, command, cueFault, fillOrders } from '../src/app/tutor'
@@ -22,6 +22,7 @@ import { Planner } from '../src/shared/planner'
 import { reasons } from '../src/shared/reasons'
 import type { SkillId } from '../src/shared/skills'
 import { SKILL_IDS } from '../src/shared/skills'
+import { SETS } from '../src/skills'
 import { stop } from '../src/skills/stop'
 import { HeadlessStage } from '../src/stage/headless'
 import type { Moment, SetDef } from '../src/stage/types'
@@ -135,6 +136,16 @@ describe('stage', () => {
     const s = newStage()
     s.start(); const w = s.wait(5); s.abort()
     await expect(w).rejects.toBeInstanceOf(Aborted); await expect(s.wait(1)).rejects.toBeInstanceOf(Aborted)
+  })
+  it('every set of the opening can end at the sixth loss in a row', async () => {
+    for (const id of DIAGNOSTIC) {
+      const s = newStage(11)
+      let end: unknown = null
+      // Nobody is at the controls.
+      s.start({ enough: 6 }); void SETS[id]!.run(s, DIAGNOSTIC_TIER).then(r => { end = r }, e => { end = e })
+      while (!end) await s.frame(0.1)
+      expect(end, id).toBeInstanceOf(Enough); expect(end, id).toMatchObject({ won: 0, done: 6 })
+    }
   })
   it('an error in a set reaches the set', async () => {
     const s = newStage()
@@ -325,6 +336,30 @@ describe('session', () => {
     const r = rig({ saved: { probes: [{ skill: 'stop', share: 1, also: {} }, { skill: 'spray', share: 0, also: {} }] } })
     await r.until(() => r.s.book.s.phase === 'training')
     expect(r.log[0]).toContain('T-clear'); expect(r.log[0]).toContain('Set 3 of 5'); expect(r.s.book.s.skills.stop.level).toBe(3); expect(r.s.book.s.skills.spray.level).toBe(0)
+  })
+  it('a set of the opening ends after six losses in a row and counts with what was won, a later one does not', async () => {
+    const played: Partial<Record<SkillId, number>> = {}
+    const tries = (skill: SkillId, won: (n: number) => boolean): SetDef => ({ ...quick(skill), async run(s) {
+      let good = 0
+      s.load([], v3(), 0)
+      for (let i = 1; i <= 20; i++) { await s.wait(0.1); played[skill] = i; if (won(i)) good++; s.progress(i, 20, won(i), won(i) ? '' : `You were ${i} m away`) }
+      return { pass: false, score: `${good} of 20`, share: good / 20, layout: 'a', facts: ['Played to the end.'], also: { peek: 1, [skill === 'stop' ? 'first' : 'sound']: 1 } }
+    } })
+    // Two won and then nothing more, never six lost in a row, and six in a row that are also the last.
+    const sets = { stop: tries('stop', n => n <= 2), spray: tries('spray', n => n % 6 === 0), clear: tries('clear', n => n <= 14) }, r = rig({ sets })
+    await r.until(() => r.results.length >= 1)
+    expect(played).toEqual({ stop: 8, spray: 20, clear: 20 })
+    // Two of the whole twenty. Out of the eight that were played it would be level 1.
+    const { skills } = r.s.book.s
+    expect([skills.stop.level, skills.spray.level, skills.clear.level]).toEqual([0, 0, 2])
+    expect([skills.first.level, skills.peek.level, skills.sound.level]).toEqual([null, 3, 3])
+    const [cut, full] = r.told.filter(t => t.startsWith('SET'))
+    expect(cut).toMatch(/FAIL 2 of 20, cut short after 8\n/); expect(cut).toContain('6 times, for example: You were 8 m away.'); expect(cut).not.toContain('Also measured')
+    expect(full).toContain('Played to the end.'); expect(r.saved.past[0].score).toBe('2 of 20, cut short after 8')
+    expect(r.log.slice(0, 3)).toEqual(['ready T-stop | Set 1 of 3. Your levels come after the last one', expect.stringMatching(/^toast That set ended early: 6 losses in a row/), 'ready T-spray | Set 2 of 3. Your levels come after the last one'])
+    const after = rig({ sets: { stop: sets.stop }, saved: { book: at(1) } })
+    await after.until(() => after.results.length >= 1)
+    expect(played.stop).toBe(20); expect(after.results[0].score).toBe('2 of 20'); expect(after.log.some(l => l.startsWith('toast'))).toBe(false)
   })
   it('one press from a result to the next set: a card comes only for what has not been read', async () => {
     const no = (): boolean => false, r = rig({ sets: { stop: quick('stop', no), spray: quick('spray', no) }, saved: { book: at(2) } })

@@ -41,7 +41,7 @@ export interface Stage {
   /** Run live until `done` is true or time runs out. True if `done` came first. */
   until(done: () => boolean, maxSec: number): Promise<boolean>
   wait(sec: number): Promise<void>
-  /** Rep counter on the HUD. `ok` is the last rep's result. `why` is required for a cross: one plain sentence on what the player did wrong, shown at once. It must make sense to someone who has not read how the set is scored. */
+  /** Rep counter on the HUD. `ok` is the last rep's result. `why` is required for a cross: one plain sentence on what the player did wrong, shown at once. It must make sense to someone who has not read how the set is scored. It throws when the set ends early: do not catch that. */
   progress(done: number, total: number, ok: boolean | null, why?: string): void
   /** Remember this instant. Keep it to the few that say most; the last 6 are kept. */
   moment(label: string, truth: string, actor?: number | null): void

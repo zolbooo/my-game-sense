@@ -16,6 +16,7 @@ import { range, reading } from './range'
 import { brief, report } from './report'
 import { GAMES, ROOKIE_TIER, rookieGames } from './rookie'
 import type { BrowserStage } from './stage'
+import { Enough } from './stage'
 import type { Probe, Saved, Store } from './store'
 import type { Cue } from './tutor'
 import { adviceText, askFault, command, cueFault, fillOrders } from './tutor'
@@ -28,6 +29,8 @@ type Sets = Partial<Record<SkillId, SetDef>>
 /** Together they touch every skill but flashes, which start unmeasured. */
 export const DIAGNOSTIC: readonly SkillId[] = ['stop', 'spray', 'clear', 'trade', 'clutch']
 export const DIAGNOSTIC_TIER = 3
+/** Tries lost in a row that end a set of the diagnostic. It is hard on purpose, and by then it has said what it can. */
+const LOST = 6
 /** Sets between two teach-back offers, and before a declined final assessment is offered again. */
 const TEACH_GAP = 10, FINAL_GAP = 10
 const PAST_KEPT = 60
@@ -394,17 +397,24 @@ export class Session {
     this.playing = def
     try {
       return await this.live('set', async () => {
-        const r = await def.run(stage, tier)
+        const r = await def.run(stage, tier).catch((e: unknown) => this.cutShort(e))
         this.mode = 'over'; stage.sim.holdFire = Infinity
         await stage.wait(BEAT)
         return r
-      })
+      }, this.book.s.phase === 'diagnostic' ? { enough: LOST } : {})
     } catch (e) {
       if (e instanceof Aborted) throw e
       console.error(e)
       ui.toast(`That set stopped with an error and does not count: ${(e as Error).message}`)
       return null
     } finally { this.playing = null }
+  }
+
+  /** The result of a set that ended after LOST tries in a row. What it would have measured on the side stays unmeasured. */
+  private cutShort(e: unknown): SetResult {
+    if (!(e instanceof Enough)) throw e
+    this.d.ui.toast(`That set ended early: ${LOST} losses in a row are enough to find your level.`)
+    return { pass: false, score: `${e.won} of ${e.total}, cut short after ${e.done}`, share: e.won / e.total, layout: 'not known', facts: [`Every set of the diagnostic ends after ${LOST} lost tries in a row.`, ...reasons(this.d.stage.whys)] }
   }
 
   /** Files a finished set with the tutor. `next` is what is already decided. */
