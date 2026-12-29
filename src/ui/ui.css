@@ -40,7 +40,7 @@
 .gs-doors kbd { font: 400 .42em Barlow, system-ui, sans-serif; vertical-align: middle; }
 .gs-doors p { padding-top: .6em; color: var(--soft); }
 
-.gs-score { font: 600 clamp(2.4em, calc(94vw / var(--n)), 24vh)/.9 "Barlow Condensed", "Arial Narrow", sans-serif; }
+.gs-score { font: 600 clamp(2.4em, calc(94vw / var(--n)), 24vh)/.9 "Barlow Condensed", "Arial Narrow", sans-serif; text-wrap: balance; }
 .gs-verdict, .gs-why { display: flex; align-items: center; gap: .5em; }
 .gs svg { width: .9em; height: .9em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; overflow: visible; }
 .gs .gs-change { font-weight: 600; border-bottom: 2px solid var(--mark); }
