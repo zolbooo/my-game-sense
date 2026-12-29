@@ -42,7 +42,8 @@ export class Sound implements SoundApi {
   private nextBeep = 0
   private setBeeps = -99
 
-  constructor(private c: BaseAudioContext = new AudioContext({ latencyHint: 'interactive' })) {
+  // Chrome's head model gets louder with the rate, by 7 dB at 96 kHz. At one fixed rate an enemy is as loud next to the player's own shot on every computer.
+  constructor(private c: BaseAudioContext = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 })) {
     for (const [name, takes] of Object.entries(synth(c.sampleRate)) as [Sample, Float32Array<ArrayBuffer>[]][]) {
       this.bank.set(name, takes.map(d => { const b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d, 0); return b }))
     }
