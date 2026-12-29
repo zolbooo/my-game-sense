@@ -4,6 +4,7 @@ import type { BrowserContext, Page } from 'playwright-core'
 import { chromium } from 'playwright-core'
 import { Gradebook } from '../src/shared/gradebook'
 import { SKILL_IDS } from '../src/shared/skills'
+import { TICK_MARK } from '../src/ui/dom'
 import { fakeLock } from './fake-lock.mts'
 
 const [url, shots, count = '7'] = process.argv.slice(2), t0 = Date.now(), PART = 23_000
@@ -69,6 +70,9 @@ async function cards(): Promise<void> {
     await p.keyboard.press('Space'); await pause(700); await p.keyboard.down('KeyD'); await p.keyboard.press('Space')
     await p.waitForFunction('__game.stage.live && __game.stage.sim.time > 0.05'); await q('(() => { window.__from = { ...__game.stage.sim.player.pos } })()'); await pause(600)
     const went = await q<number>('Math.hypot(__game.stage.sim.player.pos.x - __from.x, __game.stage.sim.player.pos.z - __from.z)'); check('a key held since the card counts', went > 0.5, went.toFixed(2)); await p.keyboard.up('KeyD')
+    await q(`__game.ui.hud.progress(1, 20, [true], 'Won, but your first bullet missed the head')`)
+    check('words about a tick stand beside a tick', await q<string>('document.querySelector(".gs-why path")?.getAttribute("d")') === TICK_MARK)
+    await q('__game.ui.hud.progress(0, 0, [])')
     const note = (): Promise<boolean> => p.locator('.gs-tutor').isVisible(); check('that there is no tutor stays off the game', !await note())
     await q('document.exitPointerLock()'); await pause(40); await p.keyboard.press('KeyG'); await pause(300); check('a card says so', await note())
     check('a key meant for the game does not leave the set', await title() === 'Paused' && await q('!!__game.session.playing')); check('the map fits in a pause', await whole())

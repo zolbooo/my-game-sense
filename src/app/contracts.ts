@@ -53,7 +53,7 @@ export interface Hud {
   readonly below?: HTMLElement
   /** Null hides it. `throwing` is true from the key until the rifle is back in the hands. */
   set(h: { ammo: number; mag: number; reloading: boolean; hp: number; flashes?: number; throwing?: boolean } | null): void
-  /** `why` is a few words on the last cross. Show it near the crosshair, but below it, for about 1.2 s. */
+  /** `why` is a few words on the last mark, see Stage.progress. Show them with that mark near the crosshair, but below it, long enough to be read. */
   progress(done: number, total: number, marks: (boolean | null)[], why?: string): void
   /** Claude's line before a set. Null clears it. */
   cue(text: string | null): void

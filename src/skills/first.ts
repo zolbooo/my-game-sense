@@ -17,6 +17,8 @@ const REPS = 20
 const BAR = 15
 /** First bullets that have to be on the head. Without it, firing on the way and correcting would pass on quick follow-ups. */
 const HEADS = 10
+/** While there is something to read about the last fight, the next one comes so many seconds later. */
+const READ = 1.5
 /** Fights before the place changes. */
 const BLOCK = 4
 /** Someone closer than this is the case where the usual rule flips. Only tier 5 has them. */
@@ -100,8 +102,8 @@ function covers(f: Family, rng: Rng, tier: number, g: GameProfile): { boxes: Box
 export const first: SetDef = {
   skill: 'first',
   title: 'Post',
-  brief: 'Hold the post. People come out of cover one at a time and shoot at you: kill each one before he kills you. In at least 10 fights the first bullet has to be on the head.',
-  limit: () => `Pass: ${BAR} of ${REPS}.`,
+  brief: 'Hold the post. People come out of cover one at a time and shoot at you: kill each one before he kills you.',
+  limit: () => `Pass: ${BAR} of ${REPS}, and ${HEADS} first bullets on the head.`,
   about: `20 fights, ${BAR} needed. A fight counts when he dies and the player lives. The set also needs ${HEADS} first bullets on the head (one that only the rifle's spread took wide counts), because a miss followed at once by a hit often still wins. Each enemy comes out of cover after a random wait, most of them 2 to 10 degrees from wherever the crosshair is at that moment, and shoots until someone is dead. The gun works as in the game, so a second bullet can still win. He is quick enough that a first bullet on the head wins, and that checking the aim for long usually loses. The first bullet is measured for the facts: "past" means the crosshair had crossed the head, "short" means it had not reached it. Clicks made with the crosshair still moving are listed apart from clicks after it had settled. At tier 5 some come out at 4 to 5 m, where the head is 3 degrees wide and there is no time to settle, and some at 23 m looking away, where the head is 0.6 degrees wide and there is time to settle until the first bullet turns them round.`,
   tiers: ['8 to 11 m, small turns, slow enemies', '9 to 13 m, mostly within 10 degrees, quicker enemies', '10 to 15 m, some further to the side, some swing wide', '12 to 19 m, sharp enemies, many swing wide', 'sharp enemies; some at 4 m, some at 23 m looking away'],
 
@@ -114,6 +116,10 @@ export const first: SetDef = {
     const clicks: { t: number; on: boolean; still: boolean; won: boolean; kind: Kind }[] = []
     const met: V3[] = []
     let exits: Exit[] = []
+    /** What there is to read about the last fight. */
+    let why = ''
+    /** It decides as much as the marks do, so it is on the screen all the time. */
+    const tell = (): void => s.tip?.(`First bullets on the head: ${clicks.filter(c => c.on).length} (${HEADS} needed)`)
     /** Hidden from where the player is now, and in full view once out. */
     const works = (e: Exit): boolean => {
       const eye = sim.eye(1), a = makeBody(e.from)
@@ -158,6 +164,7 @@ export const first: SetDef = {
       return x && y && b.t > a.t ? Math.hypot(x.yaw - y.yaw, x.pitch - y.pitch) / (b.t - a.t) : 0
     }
 
+    tell()
     for (let i = 0; i < REPS; i++) {
       if (i % BLOCK === 0) { await fallen(s); build() }
       else if (!sim.player.alive) { sim.actors = []; sim.respawn(v3(0, 0, 0), 0) }
@@ -166,7 +173,7 @@ export const first: SetDef = {
       const hint = s.hint = { rep: i, rest: v3(0, game.eye, -12) } satisfies Hint
       await s.wait(0.7)
       sim.actors = []
-      await s.wait(rng.range(0, 1.3))
+      await s.wait(rng.range(0, 1.3) + (why ? READ : 0))
       if (!exits.some(works)) { build(); s.hint = hint } // the player stands where every way out can be seen into
       const kind = kinds[i], e = choose(kind), bot = enter(e, kind)
       met.push(e.to)
@@ -180,13 +187,15 @@ export const first: SetDef = {
       })
       const shot = sim.tele.shots.find((x, k) => k >= from && rec.seenT !== null && x.t >= rec.seenT) ?? null
       const early = rec.seenT !== null && sim.tele.shots.some(x => x.t < rec.seenT! && x.t > rec.seenT! - 0.6)
-      let why = ''
+      let head = false
+      why = ''
       if (early) { count.early++; why = 'You were shooting before he came out' }
       else if (!shot) { count.none++; why = rec.seenT === null ? 'He killed you from somewhere you were not looking' : `He killed you ${(sim.time - 0.7 - rec.seenT).toFixed(1)} s after he came into view, before you fired` }
       else {
         const err = shot.err, range = dist(shot.from, v3(bot.pos.x, shot.from.y, bot.pos.z)), size = Math.atan2(game.headR, range) / DEG
         const zone = shot.hit?.zone ?? null, on = zone === 'head' || (err !== null && err.total <= size), still = pace(bot.id, shot.t) < STILL
         const t = shot.t - rec.seenT!
+        head = on
         clicks.push({ t, on, still, won: end.won, kind })
         why = zone ? 'Your first bullet hit his body, not his head, and he killed you' : 'Your aim was right, but the bullet spread and missed'
         if (!shot.steady) { count.moving++; why = 'You were moving when you shot, so it went wide' }
@@ -202,13 +211,15 @@ export const first: SetDef = {
           }
         } else if (end.died && t > 0.8) why = `You took ${t.toFixed(1)} s to shoot. He was faster`
       }
-      if (end.won) count.won++
-      else count.died++
-      s.progress(i + 1, REPS, end.won, end.won ? '' : why)
+      if (end.won) {
+        count.won++
+        why = head ? '' : early || !shot ? 'Won, but you were shooting before he came out' : 'Won, but your first bullet missed the head'
+      } else count.died++
+      s.progress(i + 1, REPS, end.won, why); tell()
     }
 
-    const facts: string[] = [`Won ${count.won} fights, died in ${count.died}.`]
     const missed = miss.past + miss.short + miss.high + miss.low, ons = clicks.filter(c => c.on), offs = clicks.filter(c => !c.on)
+    const facts: string[] = [`Won ${count.won} fights, died in ${count.died}. First bullet on the head in ${ons.length}, ${HEADS} needed.`]
     const aimed = clicks.filter(c => c.kind !== 'close'), still = aimed.filter(c => c.still), moving = aimed.filter(c => !c.still)
     const hits = (a: typeof clicks): number => a.filter(c => c.on).length, wins = (a: typeof clicks): number => a.filter(c => c.won).length
     if (missed) facts.push(`${missed} of ${REPS} first bullets were not on the head: ${miss.past} past him, ${miss.short} short of him, ${miss.high} above, ${miss.low} below. ${count.body} of them hit the body.`)
@@ -225,7 +236,8 @@ export const first: SetDef = {
       const of = (k: Kind): string => `${wins(clicks.filter(c => c.kind === k))} of ${kinds.filter(x => x === k).length}`
       facts.push(`Won closer than ${CLOSE} m: ${of('close')}. Far and looking away: ${of('unaware')}. The rest: ${of('plain')}.`)
     }
-    return { pass: count.won >= BAR && ons.length >= HEADS, score: `${count.won} of ${REPS}${ons.length < HEADS ? `, first bullet on the head in ${ons.length}` : ''}`, share: count.won / REPS, layout: family, facts }
+    const but = count.won >= BAR && ons.length < HEADS ? `, ${ons.length ? `only ${ons.length}` : 'no'} first bullet${ons.length > 1 ? 's' : ''} on the head (${HEADS}\u00a0needed)` : ''
+    return { pass: count.won >= BAR && ons.length >= HEADS, score: `${count.won} of ${REPS}${but}`, share: count.won / REPS, layout: family, facts }
 
     function enter(e: Exit, kind: Kind): Actor {
       const eye = sim.eye(1), dir = Math.sign(e.to.x - e.from.x)

@@ -41,7 +41,7 @@ export interface Stage {
   /** Run live until `done` is true or time runs out. True if `done` came first. */
   until(done: () => boolean, maxSec: number): Promise<boolean>
   wait(sec: number): Promise<void>
-  /** Rep counter on the HUD. `ok` is the last rep's result. `why` is required for a cross: one plain sentence on what the player did wrong, shown at once. It must make sense to someone who has not read how the set is scored. It throws when the set ends early: do not catch that. */
+  /** Rep counter on the HUD. `ok` is the last rep's result. `why` is required for a cross: one plain sentence on what the player did wrong, shown at once. It must make sense to someone who has not read how the set is scored. With a tick it says what this rep lacks of the other things a pass needs, and only then is there one. It throws when the set ends early: do not catch that. */
   progress(done: number, total: number, ok: boolean | null, why?: string): void
   /** Remember this instant. Keep it to the few that say most; the last 6 are kept. */
   moment(label: string, truth: string, actor?: number | null): void
@@ -57,7 +57,7 @@ export interface Stage {
    * What counts as looked at is `noticed` in src/stage/looked.ts.
    */
   places?(list: readonly PlaceMark[] | null): void
-  /** In a lesson: one instruction, and what the last try did. In a set: one line under the clock for what decides right now and is not a time, such as a distance. Null clears it. */
+  /** In a lesson: one instruction, and what the last try did. In a set: one line under the clock for what decides right now and is not a time, such as a distance or a count. Null clears it. */
   tip?(say: string | null, last?: string, count?: string): void
   /** Lessons only. The speed bar under the crosshair: current share of run speed, and where shots become accurate. */
   meter?(on: boolean): void

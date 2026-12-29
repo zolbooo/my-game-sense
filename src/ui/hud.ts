@@ -60,15 +60,15 @@ export class HudLayer implements Hud {
       const m = i < done ? marks[i] ?? null : undefined
       return h('i', { class: m === undefined ? (i === done ? 'gs-now' : 'gs-todo') : m === null ? 'gs-done' : m ? 'gs-ok' : 'gs-no' }, typeof m === 'boolean' && draw(12, { d: m ? TICK_MARK : CROSS_MARK }))
     }))
-    this.because(done > 0 && marks[done - 1] === false ? why : undefined)
+    this.because(marks[done - 1] === false ? CROSS_MARK : TICK_MARK, done > 0 ? why : undefined)
   }
 
-  private because(why?: string): void {
+  private because(mark: string, why?: string): void {
     const e = this.whyLine
     for (const a of e.getAnimations()) a.cancel()
     e.hidden = !why
     if (!why) return
-    e.replaceChildren(draw(12, { d: CROSS_MARK }), why)
+    e.replaceChildren(draw(12, { d: mark }), why)
     // Long enough to read it: a quarter of a second a word.
     const ms = Math.min(5000, Math.max(2000, 700 + 250 * why.split(/\s+/).length))
     e.animate([{ opacity: 1 }, { opacity: 1, offset: 1 - 200 / ms }, { opacity: 0 }], ms).onfinish = () => { e.hidden = true }

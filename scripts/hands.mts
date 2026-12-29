@@ -18,7 +18,7 @@ for (const [name, hand] of Object.entries(kinds)) {
       const r = await withHands(hand, () => playHeadless(def, game as GameId, tier, 7000 * tier + i * 13 + 5))
       if (r.result.pass) pass++
       share += r.result.share / Number(runs)
-      for (const w of r.stage.whys) if (w) { const k = w.replace(/\d+(\.\d+)?/g, '#'); whys.set(k, (whys.get(k) ?? 0) + 1) }
+      for (const [j, w] of r.stage.whys.entries()) if (w && !r.stage.reps[j]) { const k = w.replace(/\d+(\.\d+)?/g, '#'); whys.set(k, (whys.get(k) ?? 0) + 1) }
     }
     row.push(`t${tier} ${String(Math.round((100 * pass) / Number(runs))).padStart(3)}% (${Math.round(share * 100)})`)
   }

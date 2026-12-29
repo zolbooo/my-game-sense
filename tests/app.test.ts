@@ -172,7 +172,7 @@ describe('stage', () => {
   it('keeps why each rep was a cross, and takes the line about a death away with the next rep', () => {
     const log: (string | null)[] = [], s = new BrowserStage(view, sound, { ...hud(), recap: t => { log.push(t) } }, 'cs2', 1)
     s.start(); s.load([], v3(), 0)
-    s.progress(1, 4, false, 'Too slow'); s.progress(1, 4, true); s.progress(2, 4, false, 'Too far')
+    s.progress(1, 4, false, 'Too slow'); s.progress(1, 4, true, 'Won, but too slow'); s.progress(2, 4, false, 'Too far')
     expect([...s.whys]).toEqual(['', 'Too far'])
     const him = s.sim.spawn({ pos: v3(0, 0, -5) })
     log.length = 0
