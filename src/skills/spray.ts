@@ -158,7 +158,7 @@ export const spray: SetDef = {
         const before = sim.tele.shots.length, clock = (label: string): void => s.clock?.({ label, of: WHOLE, left: () => WHOLE - (sim.time - start) })
         // Bullets count from the moment someone is in view, and from then on the ones left are on screen. Not sooner: the number would tell how far away he will step out.
         // The metres and the limit are those of that moment too.
-        let fired: number | null = null, shown = -1, m = Math.round(ways[0].d), allowed = 0
+        let fired: number | null = null, shown = Infinity, m = Math.round(ways[0].d), allowed = 0
         const count = (): void => {
           if (fired === null) {
             const eye = sim.eye(1), d = Math.min(...bots.filter(inSight).map(b => dist2d(eye, b.pos)))
@@ -167,8 +167,9 @@ export const spray: SetDef = {
               if (d >= FAR) { m = Math.max(FAR + 1, Math.ceil(d)); allowed = pair ? cap.two : cap.far } else { m = Math.floor(d); allowed = cap.near * bots.length }
             }
           }
-          const left = fired === null ? -1 : Math.max(0, allowed - (sim.tele.shots.length - fired))
-          if (left !== shown) { shown = left; clock(`${left} bullet${left === 1 ? '' : 's'} left, time`) }
+          if (fired === null) return
+          const left = Math.max(-1, allowed - (sim.tele.shots.length - fired))
+          if (left !== shown) { shown = left; clock(left < 0 ? 'Too many bullets, time' : `${left} bullet${left === 1 ? '' : 's'} left, time`) }
         }
         clock('Fight')
         const end = await duel(s, bots, 90, () => { mind(); count(); return sim.time > start + WHOLE && !bots.some(b => b.alive && inSight(b)) })

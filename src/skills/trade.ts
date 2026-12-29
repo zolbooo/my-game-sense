@@ -204,7 +204,6 @@ export const trade: SetDef = {
               contact = sim.time; gap = away(); hint.called = foes.length
               s.clock?.(null)
               if (T.angle) bar()
-              if (foes.length > 1) s.clock?.({ label: 'They called two', of: COMES, left: () => COMES })
               say(foes.length > 1 ? 'Two of them' : 'One')
             } else { early = true; s.clock?.(null) }
           }

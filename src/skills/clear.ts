@@ -270,7 +270,7 @@ export const clear: SetDef = {
         if (foe && began >= 0 && reload < 0) {
           // An empty gun: he turns and aims, and cannot fire until he is done.
           reload = sim.time; hint.heard = { ...foe.pos }; foe.nextShot = sim.time + game.rifle.reload
-          s.clock?.({ get label() { return sim.time < reload + game.rifle.reload ? 'One left, reloading' : 'He has reloaded' }, of: window, left: () => window - (sim.time - reload) })
+          s.clock?.({ label: 'Kill the one reloading', of: window, left: () => window - (sim.time - reload) })
           sim.emit({ type: 'cue', name: 'voice', pos: { ...sim.player.pos }, text: 'One left in there, reloading' })
           sim.emit({ type: 'reload', who: foe.id })
         }

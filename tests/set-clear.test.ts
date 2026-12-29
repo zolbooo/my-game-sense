@@ -268,7 +268,7 @@ describe('clear', () => {
       expect(byStray).toBeGreaterThan(0)
     })
 
-    it(`clear ${game}: the reload clock says when he can shoot again, and a dead man's post is green`, async () => {
+    it(`clear ${game}: the reload clock says what to do and runs on after he can shoot again, and a dead man's post is green`, async () => {
       const { reload } = PROFILES[game].rifle
       let ready = 0, dead = 0
       for (let i = 0; i < 6; i++) for (const orders of [clear.best(5, PROFILES[game]), clear.rookie]) {
@@ -280,9 +280,8 @@ describe('clear', () => {
         }
         await play(s, 5, sim => {
           if (s.top && /reload/.test(s.top.label)) {
-            const gone = s.top.of - s.top.left()
-            if (Math.abs(gone - reload) > 0.02) expect(s.top.label).toBe(gone < reload ? 'One left, reloading' : 'He has reloaded')
-            if (gone > reload + 0.02) ready++
+            expect(s.top.label).toBe('Kill the one reloading')
+            if (s.top.of - s.top.left() > reload + 0.02) ready++
           }
           pilot(sim)
         })

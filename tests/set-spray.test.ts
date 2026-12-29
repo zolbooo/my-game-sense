@@ -23,9 +23,9 @@ describe('spray', () => {
             if (!c) return
             expect(card).toContain(` ${c.of} s`)
             if (c.label === 'Fight') { fights.push({ limit: null, left: 0, shots: 0 }); return }
-            const f = fights[fights.length - 1], left = Number(c.label.match(/^(\d+) bullets? left, time$/)![1])
+            const f = fights[fights.length - 1], left = c.label === 'Too many bullets, time' ? -1 : Number(c.label.match(/^(\d+) bullets? left, time$/)![1])
             if (f.limit === null) { expect(inView(), 'someone is in view when the number appears').toBe(true); f.limit = left; f.shots = sim.tele.shots.length }
-            expect(left).toBe(Math.max(0, f.limit - (sim.tele.shots.length - f.shots)))
+            expect(left).toBe(Math.max(-1, f.limit - (sim.tele.shots.length - f.shots)))
             f.left = left
           },
         })
@@ -38,7 +38,7 @@ describe('spray', () => {
           const m = w.match(/where the limit is (\d+)$/)
           if (!m) return
           over++
-          expect(fights[i].limit, w).toBe(Number(m[1])); expect(fights[i].left, w).toBe(0)
+          expect(fights[i].limit, w).toBe(Number(m[1])); expect(fights[i].left, w).toBe(-1)
         })
         expect(over, `tier ${tier}: fights over the limit`).toBeGreaterThan(0)
         const { near, far } = { cs2: { near: 9, far: 3 }, val: { near: 7, far: tier > 1 ? 5 : 3 } }[game]
