@@ -65,6 +65,8 @@ export class Sound implements SoundApi {
     this.world = c.createGain(); this.menu = c.createGain(); this.out = c.createGain()
     this.ears = new BiquadFilterNode(c, { type: 'lowpass', Q: -3, frequency: c.sampleRate / 2 }); this.ring = new GainNode(c, { gain: 0 })
     this.ears.connect(this.world); this.ring.connect(this.world)
+    // Chrome moves a filter only while something plays through it. So the ringing also runs through the ears, at no volume, or they would open during the next sound instead of before it.
+    this.ring.connect(new GainNode(c, { gain: 0 })).connect(this.ears)
     // The compressor adds make-up gain by itself, so that is taken back out. What still overshoots is bent, never clipped.
     const limiter = new DynamicsCompressorNode(c, { threshold: LIMIT, knee: 0, ratio: RATIO, attack: 0.001, release: 0.09 })
     const trim = new GainNode(c, { gain: 10 ** ((0.6 * LIMIT * (1 - 1 / RATIO)) / 20) })

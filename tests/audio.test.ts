@@ -8,27 +8,46 @@ import { v3 } from '../src/core/vec'
 import { span } from '../src/core/world'
 
 // Just enough of Web Audio to see what starts, how loud it gets and which way it goes.
-class Param { constructor(public value: number) {} setTargetAtTime(v: number): void { this.value = v } }
+let clock = 0, started: Source[] = []
+/** Moves towards each new value from its time on, but as in Chrome only while something plays through its part. */
+class Param {
+  private plan: [to: number, at: number, tau: number][] = []
+  constructor(public value: number) {}
+  setTargetAtTime(...p: [number, number, number]): this { this.plan.push(p); return this }
+  run(end: number): void {
+    this.plan.forEach(([to, at, tau], i) => { const sec = Math.min(end, this.plan[i + 1]?.[1] ?? end) - Math.max(clock, at); if (sec > 0) this.value = to + (this.value - to) * Math.exp(-sec / tau) })
+  }
+}
 class Part {
   to: Part[] = []
   gain: Param; frequency: Param
-  constructor(_: unknown, readonly o: { gain?: number; frequency?: number; positionX?: number; positionZ?: number; loop?: boolean; buffer?: Float32Array } = {}) { this.gain = new Param(o.gain ?? 1); this.frequency = new Param(o.frequency ?? 0) }
+  constructor(_: unknown, readonly o: { gain?: number; frequency?: number; positionX?: number; positionZ?: number; loop?: boolean; playbackRate?: number; buffer?: Float32Array & { duration: number } } = {}) { this.gain = new Param(o.gain ?? 1); this.frequency = new Param(o.frequency ?? 0) }
   connect(p: Part): Part { this.to.push(p); return p }
   disconnect(): void { this.to = [] }
 }
-let started: Source[] = []
 class Source extends Part {
-  on = false
-  start(): void { this.on = true; started.push(this) }
-  stop(): void { this.on = false }
+  private end = 0
+  get on(): boolean { return clock < this.end }
+  start(t = 0): void { const { buffer, loop, playbackRate = 1 } = this.o; this.end = loop ? Infinity : t + buffer!.duration / playbackRate; started.push(this) }
+  stop(t = 0): void { this.end = Math.min(this.end, t) }
+}
+/** Time goes on for whatever a sound runs through, whether the game draws frames or not. */
+function run(sec: number): void {
+  const reach = (p: Part): Part[] => [p, ...p.to.flatMap(reach)]
+  for (const end = clock + sec; clock < end;) {
+    const next = Math.min(end, clock + 0.01)
+    for (const p of new Set(started.filter(s => s.on).flatMap(reach))) { p.gain.run(next); p.frequency.run(next) }
+    clock = next
+  }
 }
 /** Runs at 96 kHz by itself, as some computers do. */
 class Context extends Part {
-  state = 'running'; currentTime = 0; destination = new Part(null); sampleRate: number
+  state = 'running'; destination = new Part(null); sampleRate: number
   listener = Object.fromEntries(['position', 'forward', 'up'].flatMap(k => ['X', 'Y', 'Z'].map(a => [k + a, new Param(0)])))
   constructor(o: { sampleRate?: number }) { super(null); this.sampleRate = o.sampleRate ?? 96000 }
+  get currentTime(): number { return clock }
   createGain(): Part { return new Part(this) }
-  createBuffer(_: number, n: number): Float32Array { return Object.assign(new Float32Array(n), { copyToChannel(this: Float32Array, d: Float32Array) { this.set(d) } }) }
+  createBuffer(_: number, n: number, rate: number): Float32Array { return Object.assign(new Float32Array(n), { duration: n / rate, copyToChannel(this: Float32Array, d: Float32Array) { this.set(d) } }) }
 }
 beforeAll(() => {
   vi.stubGlobal('AudioContext', Context); vi.stubGlobal('AudioBufferSourceNode', Source)
@@ -49,8 +68,9 @@ const energy = (s: Source): number => s.o.buffer!.reduce((m, x) => m + x * x, 0)
 interface Rig { sound: Sound; sim: Sim; /** What an event starts. */ send(e: SimEvent): Source[]; /** Names of the samples that started so far. */ names(): string[] }
 /** The player looks along -z from the middle of an empty map. A low rate, because drawing every sample takes a while. */
 function rig(rate = 8000): Rig {
+  clock = 0; started = []
   const sound = new Sound(new Context({ sampleRate: rate }) as unknown as BaseAudioContext), sim = new Sim(PROFILES.cs2), bank = [...sound['bank']] as unknown as [string, Float32Array[]][]
-  sim.reset([], v3(), 0); started = []
+  sim.reset([], v3(), 0)
   return { sound, sim, send: e => { const n = started.length; sound.event(e, sim); return started.slice(n) }, names: () => started.map(s => bank.find(([, takes]) => takes.includes(s.o.buffer!))![0]) }
 }
 
@@ -121,37 +141,51 @@ describe('a flash', () => {
 describe('a blind player', () => {
   const blind = (sim: Sim, hold: number, clear: number): void => { sim.player.blind = { t: sim.time, hold: sim.time + hold, end: sim.time + hold + clear } }
   const rings = (): Source[] => started.filter(s => s.o.loop && s.on)
-  const later = (r: Rig, sec: number): void => { r.sim.time += sec; r.sound.update(r.sim, null) }
+  /** Hz from which on a sound is dull as it starts. */
+  const tone = (r: Rig, e: SimEvent): number => Math.min(...way(r.send(e)[0]).map(p => p.o.frequency === undefined ? Infinity : p.frequency.value))
+  /** So many seconds of the game, frame by frame. */
+  const later = (r: Rig, sec: number): void => { const n = Math.ceil(sec * 60) || 1; for (let i = 0; i < n; i++) { run(sec / n); r.sim.time += sec / n; r.sound.update(r.sim, null) } }
 
   it('hears one quiet ringing that fades as the white fades', () => {
-    const r = rig(48000), own = peak(r.send(shot)[0])
+    const r = rig(48000)
     later(r, 0); expect(rings()).toHaveLength(0)
     blind(r.sim, 1, 2)
-    later(r, 0.1); expect(rings()).toHaveLength(1)
-    const [ring] = rings(), full = peak(ring)
+    later(r, 0.5); expect(rings()).toHaveLength(1)
+    const [ring] = rings(), full = peak(ring), own = peak(r.send(shot)[0])
     expect(full).toBeGreaterThan(0); expect(full).toBeLessThan(own / 30)
-    later(r, 0.8); expect(peak(ring)).toBe(full)
+    later(r, 0.4); expect(peak(ring)).toBeCloseTo(full, 5)
     later(r, 1.1); expect(peak(ring)).toBeLessThan(full * 0.6); expect(peak(ring)).toBeGreaterThan(0)
     later(r, 0.9); expect(peak(ring)).toBeLessThan(full * 0.02); expect(rings()).toEqual([ring])
-    later(r, 0.2); expect(ring.on).toBe(false); expect(rings()).toHaveLength(0)
+    later(r, 0.6); expect(rings()).toHaveLength(0)
   })
   it('hears everything else duller until he sees again', () => {
-    const r = rig(48000), tone = (): number => Math.min(...way(r.send(flash('pop'))[0]).map(p => p.o.frequency === undefined ? Infinity : p.frequency.value)), clear = tone()
+    const r = rig(48000), pop = flash('pop'), clear = tone(r, pop)
     blind(r.sim, 1, 1)
-    later(r, 0.5); expect(tone()).toBeLessThan(clear / 4); expect(way(rings()[0]).some(p => p.o.frequency !== undefined), 'the ringing itself').toBe(false)
-    later(r, 1); expect(tone()).toBeGreaterThan(clear / 4); expect(tone()).toBeLessThan(clear)
-    later(r, 1); expect(tone()).toBe(clear)
+    later(r, 0.5); expect(tone(r, pop)).toBeLessThan(clear / 4); expect(way(rings()[0]).some(p => p.o.frequency !== undefined), 'the ringing itself').toBe(false)
+    later(r, 1); expect(tone(r, pop)).toBeGreaterThan(clear / 4); expect(tone(r, pop)).toBeLessThan(clear)
+    later(r, 1); expect(tone(r, pop)).toBe(clear)
+  })
+  it('hears his next shot clearly from its start, even if nothing has played since the flash', () => {
+    const r = rig(48000), clear = tone(r, shot)
+    later(r, 1); blind(r.sim, 1, 1); r.send(flash('pop'))
+    later(r, 3); expect(tone(r, shot)).toBeGreaterThan(clear * 0.99)
+  })
+  it('hears the next set clearly, even if he was blind when he left the last one', () => {
+    const r = rig(48000), clear = tone(r, shot)
+    blind(r.sim, 9, 1); later(r, 1)
+    r.sound.duck(true); r.sim.player.blind = null; run(1); r.sound.duck(false)
+    expect(tone(r, shot)).toBeGreaterThan(clear * 0.99)
   })
   it('hears no ringing in a pause, and the rest of it afterwards', () => {
     const r = rig()
     blind(r.sim, 1, 2); later(r, 0.1)
-    r.sound.duck(true); expect(rings()).toHaveLength(0)
+    r.sound.duck(true); run(0.5); expect(rings()).toHaveLength(0)
     later(r, 0); later(r, 0); expect(rings()).toHaveLength(0)
     r.sound.duck(false); later(r, 0); expect(rings()).toHaveLength(1)
   })
   it('hears none once he is dead', () => {
     const r = rig()
     blind(r.sim, 1, 2); later(r, 0.1); expect(rings()).toHaveLength(1)
-    r.sim.player.alive = false; later(r, 0.1); expect(rings()).toHaveLength(0)
+    r.sim.player.alive = false; later(r, 0.5); expect(rings()).toHaveLength(0)
   })
 })
