@@ -105,7 +105,7 @@ pointer lock moves the cursor of whoever is using the computer.
 Not endorsed by Riot Games or Valve. VALORANT and Counter-Strike are their trademarks. The game contains no art, sound or
 code from either.
 
-`server/skill/` is an unchanged copy of [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
-by Jane Street, under the MIT licence in that folder. The page contains Three.js (MIT) with earcut (ISC), and the fonts
-Barlow, Barlow Condensed and IBM Plex Mono (SIL Open Font License 1.1). Their
-[licences](https://zolbooo.github.io/my-game-sense/licenses.txt) are published with it. The project itself has no licence yet.
+The code is under the [MIT licence](LICENSE). What comes from others keeps its own: `server/skill/` is an unchanged copy of
+[socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor) by Jane Street, under the MIT licence
+in that folder. The page contains Three.js (MIT) with earcut (ISC), and the fonts Barlow, Barlow Condensed and IBM Plex Mono
+(SIL Open Font License 1.1). All [licences](https://zolbooo.github.io/my-game-sense/licenses.txt) are published with it.
