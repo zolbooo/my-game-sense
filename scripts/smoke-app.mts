@@ -84,6 +84,9 @@ async function cards(): Promise<void> {
     await q('__game.stage.replay(null)')
     await q('void __game.ui.reply(__game.session.book.map())'); await pause(300); check('show progress keeps the columns', await whole())
     await q('void __game.ui.reply(__game.session.book.save())'); await pause(300); check('save state gives a text to copy', await q('document.querySelector("#ui textarea")?.value === __game.session.book.save()'))
+    // What a beginner may read after the first set of a skill.
+    await q(`void __game.ui.result({ title: 'Wall by wall', score: '5 of 12', pass: false, facts: [], changes: [{ skill: 'flash', from: null, to: 0 }], map: null, next: 'Rooms' })`); await pause(300)
+    const found = await p.locator('.gs-change').innerText(); check('level 0 is a number, not a verdict', found === 'Flashes: level 0', found)
     // Nobody is left on the floor as a shadow.
     const left = await q<[number, number]>(`(() => {
       const { view, stage } = __game, s = stage.sim, gl = document.querySelector('#view').getContext('webgl2')

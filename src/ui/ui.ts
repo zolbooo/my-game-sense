@@ -29,8 +29,8 @@ interface Open { el: HTMLElement; keys: Record<string, () => void>; armed: boole
 type PauseChoice = Awaited<ReturnType<UiApi['pause']>>
 
 const paras = (text: string): HTMLElement[] => text.split(/\n{2,}/).map(t => h('p', {}, t))
-const moved = (c: LevelChange): string =>
-  c.from === null ? `${SKILLS[c.skill].name}: level ${c.to}, ${LEVELS[c.to]}` : `${SKILLS[c.skill].name}: level ${c.from} to ${c.to}, ${LEVELS[c.to]}`
+/** Level 0 comes without its word: "unaware" would be a verdict on someone who has just lost his first set of a skill. */
+const moved = (c: LevelChange): string => `${SKILLS[c.skill].name}: level ${c.from === null ? '' : `${c.from} to `}${c.to}${c.to ? `, ${LEVELS[c.to]}` : ''}`
 
 /** The first half is the notice Riot asks for, word for word. */
 const LEGAL = "Game Sense isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc. Counter-Strike is a trademark of Valve, which doesn't endorse the game either. "
