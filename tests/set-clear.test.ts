@@ -107,10 +107,10 @@ describe('clear', () => {
       for (const tier of [1, 2, 3, 4, 5]) {
         const text = clear.limit!(tier, PROFILES[game])!
         // Tier 5 needs some of each kind of room, and has no words left for when the clock starts.
-        if (tier < 5) expect(text).toMatch(/when you walk in, or after \d+ s/)
+        expect(text).toMatch(tier < 5 ? /The clock starts when you walk in, or after \d+ s\./ : /Each room has a clock\./)
         expect(text).toContain(tier < 5 ? 'Pass: 8 of 12.' : 'Pass: 4 of 6 with a reload and 4 of 6 without.')
         expect(text).toMatch(/At most 0\.\d+ s a room in view of two red places/)
-        expect(/hear a reload, kill him within \d\.\d\d s/.test(text)).toBe(tier === 5)
+        expect(/someone reloads, kill him within \d\.\d\d s/.test(text)).toBe(tier === 5)
       }
     })
 
