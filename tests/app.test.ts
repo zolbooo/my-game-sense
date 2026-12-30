@@ -16,6 +16,7 @@ import { PROFILES } from '../src/core/profile'
 import { Rng } from '../src/core/rng'
 import { Sim } from '../src/core/sim'
 import { v3 } from '../src/core/vec'
+import { strafe } from '../src/lessons/strafe'
 import { Viewmodel } from '../src/render/gun'
 import { Gradebook } from '../src/shared/gradebook'
 import { Planner } from '../src/shared/planner'
@@ -346,19 +347,20 @@ describe('session', () => {
   it('the first card offers the tutorial that its set needs, until it was done or the set was played without it', async () => {
     const play = async (first: boolean | 'learn', out?: 'leave' | 'settings'): Promise<{ ran: number; cards: string[] }> => {
       let ran = 0
-      const cards: string[] = [], l = { id: 'x', skill: 'stop' as const, title: 'Stopping', brief: 'Do it.', pilot: () => nothing, run: async (s: Stage) => { ran++; s.load([], v3(), 0); await s.wait(0.2) } }
+      const cards: string[] = [], l = { ...strafe, id: 'x', run: async (s: Stage) => { ran++; s.load([], v3(), 0); await s.wait(0.2) } }
       const r = rig({ sets: { stop: quick('stop', () => false) }, lessons: [l], on: { pause: async () => ({ do: out! }), settings: async s => ({ ...s, game: 'val' }), ready: async o => { cards.push(o.title + (o.learn ? ` + ${o.learn}` : '')); return cards.length === 1 ? first : true } } })
       if (out) { await r.until(() => ran === (first === 'learn' ? 1 : 0) && r.stage.running); await r.s.lost() }
       await r.until(() => r.results.length >= 3)
       return { ran, cards }
     }
+    // The button says what it teaches, because someone new does not know what a counter-strafe is.
+    const offer = 'T-stop + Tutorial: stop, then shoot'
     // It starts at once and comes back to the same card. The last card is the first one after the opening, at a lower tier.
-    expect(await play('learn')).toEqual({ ran: 1, cards: ['T-stop + Stopping tutorial', 'T-stop', 'T-stop'] })
-    expect(await play(true)).toEqual({ ran: 0, cards: ['T-stop + Stopping tutorial', 'T-stop'] })
+    expect(await play('learn')).toEqual({ ran: 1, cards: [offer, 'T-stop', 'T-stop'] })
+    expect(await play(true)).toEqual({ ran: 0, cards: [offer, 'T-stop'] })
     // Leaving the tutorial half way is neither. The same goes for the set: a click beside the button starts it, and so does someone who has the wrong game.
-    const twice = ['T-stop + Stopping tutorial', 'T-stop + Stopping tutorial', 'T-stop']
-    expect(await play('learn', 'leave')).toEqual({ ran: 1, cards: twice })
-    for (const out of ['leave', 'settings'] as const) expect(await play(true, out), out).toEqual({ ran: 0, cards: twice })
+    expect(await play('learn', 'leave')).toEqual({ ran: 1, cards: [offer, offer, 'T-stop'] })
+    for (const out of ['leave', 'settings'] as const) expect(await play(true, out), out).toEqual({ ran: 0, cards: [offer, offer, 'T-stop'] })
   })
   it('a set of the opening ends after six failed tries in a row and counts with what was won, a later one does not', async () => {
     const played: Partial<Record<SkillId, number>> = {}

@@ -6,6 +6,8 @@ export interface Lesson {
   id: string
   skill: SkillId
   title: string
+  /** What it teaches, for the button on a card, when someone new does not know the word in the title. */
+  teaches?: string
   brief: string
   run(s: Stage): Promise<void>
   /** Does every step properly. For tests. */

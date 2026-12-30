@@ -122,11 +122,11 @@ async function opening(): Promise<void> {
     const card = async (): Promise<string> => { await p.waitForFunction('!__game.stage.live && document.querySelector("#ui h1")', undefined, { timeout: 15_000 }); await p.waitForTimeout(700); return q('document.querySelector("#ui section").innerText.replace(/\\s+/g, " ")') }
     await p.addInitScript(`localStorage.setItem('gamesense', '{"tuned":true}')`)
     await p.goto(`${url}?test`); await p.waitForTimeout(800); await p.keyboard.press('Space')
-    const first = await card(); check('the first card says that it is hard on purpose, and offers the tutorial', /hard on purpose.* StartClick or Space Counter-strafe tutorialT MenuEsc$/.test(first), first)
+    const first = await card(); check('the first card says that it is hard on purpose, and offers the tutorial', /hard on purpose.* StartClick or Space Tutorial: stop, then shootT MenuEsc$/.test(first), first)
     if (shots) await p.screenshot({ path: `${shots}/opening-card.png` })
     await p.keyboard.press('t'); await p.waitForFunction('__game.stage.live'); check('T starts the tutorial at once', await q('__game.session.mode === "lesson"'))
     await q('(() => { const g = __game; g.stage.speed = 10; g.stage.sim.pilot = g.lessons[0].pilot(g.stage) })()')
-    const again = await card(); check('after it the same card is back, without the offer', again === first.replace('Counter-strafe tutorialT ', ''), again)
+    const again = await card(); check('after it the same card is back, without the offer', again === first.replace('Tutorial: stop, then shootT ', ''), again)
     await p.keyboard.press('Space'); await p.waitForFunction('__game.stage.live'); check('Space starts the set', await q('__game.session.playing?.title === "Crossing"'))
     if (shots) await p.screenshot({ path: `${shots}/opening-set.png` })
     // Nobody is at the controls, so every crossing runs out of time.

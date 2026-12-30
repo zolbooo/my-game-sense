@@ -41,6 +41,7 @@ export const strafe: Lesson = {
   id: 'strafe',
   skill: 'stop',
   title: 'Counter-strafe',
+  teaches: 'stop, then shoot',
   brief: 'Learn to stop dead and shoot straight. The bar under your crosshair is your speed; shots are accurate left of the line.',
 
   async run(s) {

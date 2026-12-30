@@ -180,7 +180,7 @@ export class Session {
   /** A card, then the mouse. Esc on the card opens the pause menu. The tutorial on `skill` can be played first. */
   private async ready(card: Card, skill?: SkillId): Promise<void> {
     for (;;) {
-      const l = skill && this.lesson(skill), did = await this.d.ui.ready(l ? { ...card, learn: `${l.title} tutorial` } : card)
+      const l = skill && this.lesson(skill), did = await this.d.ui.ready(l ? { ...card, learn: `Tutorial: ${l.teaches ?? l.title}` } : card)
       if (l && did === 'learn') await this.learn(l, true)
       else if (!did) await this.menu()
       else if (await this.d.mouse.lock()) return
