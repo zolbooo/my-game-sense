@@ -15,8 +15,11 @@ import type { SetDef } from '../stage/types'
 
 const REPS = 20
 const BAR = 15
-/** First bullets that have to be on the head. Without it, firing on the way and correcting would pass on quick follow-ups. */
-const HEADS = 10
+/**
+ * First bullets that have to hit the head. Without it, firing on the way and correcting would pass on quick follow-ups. Not half of them:
+ * at tier 5 of CS2 the rifle's spread alone takes three of sixteen well-aimed ones off the head.
+ */
+const HEADS = 9
 /** While there is something to read about the last fight, the next one comes so many seconds later. */
 const READ = 1.5
 /** Fights before the place changes. */
