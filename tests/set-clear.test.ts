@@ -89,13 +89,19 @@ describe('clear', () => {
   feel(clear)
   for (const game of GAMES) {
     it(`clear ${game} tier 5: checking every place although someone is heard reloading fails`, async () => {
-      let pass = 0, short = 0
-      for (let i = 0; i < 20; i++) {
-        const { result: r } = await playHeadless(clear, game, 5, 5000 + i * 17, { ...clear.best(5, PROFILES[game]), reload: 'keeps clearing in order' })
-        if (r.pass) pass++
-        else if (r.share >= 8 / 12) { short++; expect(r.score, 'the score says what was missing').toMatch(/^\d+ of 12, only [0-3] of 6 with(out)? a reload \(4\u00a0needed\)$/) }
+      let pass = 0
+      for (let i = 0; i < 20; i++) if ((await playHeadless(clear, game, 5, 5000 + i * 17, { ...clear.best(5, PROFILES[game]), reload: 'keeps clearing in order' })).result.pass) pass++
+      expect(pass).toBeLessThanOrEqual(4)
+    })
+    it(`clear ${game} tier 5: the score names the kind of room that was short, whatever the total is`, async () => {
+      const seen = new Set<string>()
+      for (const o of [...everyone(5, game), { ...clear.best(5, PROFILES[game]), reload: 'keeps clearing in order' }]) for (let i = 0; i < 4; i++) {
+        const { result: r } = await playHeadless(clear, game, 5, 5000 + i * 17, o), [, loud, quiet] = /in (\d) of them\. Quiet rooms: (\d) of 6/.exec(r.facts.join(' '))!.map(Number)
+        const but = loud < 4 && quiet < 4 ? ', 4 of each kind needed' : loud < 4 ? `, only ${loud} of 6 with a reload (4\u00a0needed)` : quiet < 4 ? `, only ${quiet} of 6 without a reload (4\u00a0needed)` : ''
+        expect(r.score).toBe(`${loud + quiet} of 12${but}`); expect(r.pass).toBe(!but)
+        seen.add(but.replace(/only \d/, ''))
       }
-      expect(pass).toBeLessThanOrEqual(4); expect(short).toBeGreaterThan(0)
+      expect(seen.size, 'one kind short, the other, both, none').toBe(4)
     })
     it(`clear ${game}: speaks for placement and peek`, async () => {
       const { result } = await playHeadless(clear, game, 3, 42)

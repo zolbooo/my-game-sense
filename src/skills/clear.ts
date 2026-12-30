@@ -330,20 +330,20 @@ export const clear: SetDef = {
       if (!next && alive) { await s.wait(0.5); await finish(); await fallen(s) }
     }
     s.places?.(null)
-    const quiet = opens.length, facts: string[] = []
+    const quiet = opens.length, goodQuiet = good - goodLoud, facts: string[] = []
     const after = (a: number[]): string => (median(a) === Infinity ? 'mostly not at all' : `typically ${median(a).toFixed(2)} s after it opened`)
     facts.push(`Open to 2 or more red places for ${median(opens).toFixed(2)} s in a typical room, limit ${T.open.toFixed(2)} s. Over the limit in ${wide} of ${quiet}. Most at once: ${most}.`)
     if (times.length) facts.push(`Typical time for a room without the fights: ${median(times).toFixed(1)} s, typical limit ${median(limits).toFixed(1)} s. ${slow} not done in time.${skipped ? ` ${skipped} left with places not checked.` : ''}`)
     facts.push(`Crosshair already on the place as it opened: ${aimed.length} of ${opened}.${aimed.length >= 6 && turned.length >= 6 ? ` Then it was checked ${after(aimed)}, otherwise ${after(turned)}.` : ''}`)
     if (died) facts.push(`The player was killed in ${died} of ${REPS} rooms, in ${diedWide} of them after 2 or more red places had been open at once.${strays ? ` In ${strays} the killer was someone left alive in an earlier room.` : ''}`)
     if (closeOpen >= 3) facts.push(`${closeOpen} times a place within ${CLOSE} m was open together with another one. The farther one was checked first ${farFirst} times.`)
-    if (tier === 5) facts.push(`An enemy was heard reloading in ${REPS - quiet} rooms. Killed within ${window.toFixed(2)} s in ${goodLoud} of them. Quiet rooms: ${good - goodLoud} of ${quiet}.`)
-    const pass = good >= BAR && (tier < 5 || (goodLoud >= EACH && good - goodLoud >= EACH))
-    // At tier 5 enough rooms can still be too few of one kind.
-    const but = pass || good < BAR ? '' : `, only ${goodLoud < EACH ? `${goodLoud} of ${REPS - quiet} with` : `${good - goodLoud} of ${quiet} without`} a reload (${EACH}\u00a0needed)`
+    if (tier === 5) facts.push(`An enemy was heard reloading in ${REPS - quiet} rooms. Killed within ${window.toFixed(2)} s in ${goodLoud} of them. Quiet rooms: ${goodQuiet} of ${quiet}.`)
+    // The card of tier 5 asks for some of each kind, so the total says nothing there.
+    const but = tier < 5 || (goodLoud >= EACH && goodQuiet >= EACH) ? '' : goodLoud < EACH && goodQuiet < EACH ? `, ${EACH} of each kind needed`
+      : `, only ${goodLoud < EACH ? `${goodLoud} of ${REPS - quiet} with` : `${goodQuiet} of ${quiet} without`} a reload (${EACH}\u00a0needed)`
     // Whoever stands still opens a few places, all one at a time. That says nothing about peeking.
     const also = { placement: share(aimed.length, opened), ...(opened >= REPS && { peek: share(single, opened) }) }
-    return { pass, score: `${good} of ${REPS}${but}`, share: good / REPS, layout: family, facts, also }
+    return { pass: good >= BAR && !but, score: `${good} of ${REPS}${but}`, share: good / REPS, layout: family, facts, also }
   },
 
   orders: {
