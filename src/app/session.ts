@@ -539,7 +539,7 @@ export class Session {
     const all = this.book.finishFinal(ok)
     this.pending = this.next(); this.save()
     link.tell(`Final assessment: ${passed} of ${played.length} sets passed${finalRound ? `, long round ${ok ? 'passed' : 'failed'}` : ''}. ${all ? 'The course is complete.' : 'Back to training.'} Weakest: ${weak.join(', ')}.\n${this.book.map()}`)
-    // Its card has promised to say what was missed.
+    // Its checks are silent, so this is where the player learns what was missed.
     if (last) {
       sound.ui(ok ? 'good' : 'bad')
       if (await this.result({ title: finalRound!.title, score: last.score, pass: ok, facts: last.say ?? [], changes: [], map: null, next: 'the final result' }) === 'chat') await this.chat()

@@ -327,22 +327,30 @@ describe('the last round', () => {
     for (let i = 0; i < 20; i++) if ((await playHeadless(finalRound, game, 4, 4000 + i * 17 + 1, orders)).result.pass) n++
     return n / 20
   }
-  it('names its checks and clocks on the card, and lists the missed ones he got to, three at most', async () => {
+  it('names its checks and clocks on the card, and says after the round what became of all ten', async () => {
     const card = finalRound.limit!(5, PROFILES.cs2)!, names = Object.values(SETS).map(d => d.title)
-    for (const x of ['7 of 10 checks, one for each skill except flashes', 'within 2.5 s', 'listed after the round']) expect(card).toContain(x)
+    for (const x of ['7 of 10 checks (the defuse is one), one for each skill except flashes', 'within 2.5 s']) expect(card).toContain(x)
+    // The result names three at most.
+    expect(card).not.toContain('listed')
     // The ten checks and flashes are all the skills there are.
     expect(names).toHaveLength(11)
     let early = 0, listed = 0
     for (const game of ['cs2', 'val'] as const) for (const orders of [undefined, finalRound.rookie, ...Object.values(finalRound.lazy)]) for (let i = 0; i < 6; i++) {
-      const { result: r } = await playHeadless(finalRound, game, 5, 4000 + i * 17 + 1, orders), say = r.say!, missed = say.filter(f => f.startsWith('Not met, '))
+      const { result: r } = await playHeadless(finalRound, game, 5, 4000 + i * 17 + 1, orders), say = r.say!, all = say.filter(f => f.startsWith('Not met, ')), missed = all.filter(f => !f.startsWith('Not met, the defuse: '))
       expect(say.length).toBeLessThanOrEqual(5); expect(missed.length).toBeLessThanOrEqual(3); listed += missed.length
       for (const f of missed) { expect(names).toContain(/^Not met, ([^:]+): /.exec(f)![1]); expect(f).toMatch(/needed|not killed/); expect(f).not.toMatch(/\b0 of 0\b|null|undefined|NaN/) }
-      // Every check that was missed is on the list or in the number after it, but for the defuse itself.
+      // The score, the missed checks by name and the number of the rest make ten.
       const others = Number(/(\d+)(?= (more )?checks)/.exec(say.at(-1)!)?.[1] ?? (/one other check|1 more check/.test(say.at(-1)!) ? 1 : 0))
-      expect(missed.length + others, say.join(' | ')).toBe(10 - Math.round(r.share * 10) - (r.score.includes('not defused') ? 1 : 0))
+      expect(Number(/^(\d+) of 10 checks, /.exec(r.score)![1]) + all.length + others, `${r.score} | ${say.join(' | ')}`).toBe(10)
+      expect(say[0].startsWith('Defused. ')).toBe(!r.score.includes('not defused')); expect(all.length - missed.length).toBe(r.score.includes('not defused') ? 1 : 0)
       if (/ [0-9] s\.$/.test(say[0])) { early++; expect(say.length, say.join(' | ')).toBeLessThanOrEqual(4) }
     }
     expect(early, 'rounds over within ten seconds').toBeGreaterThan(5); expect(listed).toBeGreaterThan(5)
+    // Who never leaves the start lives to hear it go off.
+    for (const [game, bomb] of [['cs2', 'bomb'], ['val', 'spike']] as const) {
+      const r = await finalRound.run(new HeadlessStage(game, 4001), 1)
+      expect(r.score).toBe('0 of 10 checks, not defused'); expect(r.say).toEqual([expect.stringMatching(new RegExp(`^Not met, the defuse: the ${bomb} went off\\. 0 of 4 enemies down, \\d+ s\\.$`)), 'You did not get to the other 9 checks.'])
+    }
   })
   it('says at which moment he was too near to the first corner', async () => {
     let near = 0
