@@ -17,7 +17,7 @@ const BAR = 14
 const BLOCK = 4
 /** Seconds to get behind a block again after a crossing, and for a whole crossing. */
 const BACK = 4, WHOLE = 9
-/** Share of run speed that counts as running. A walk is 0.6 in Valorant, and one key held along the block or the wall behind him leaves 0.63. */
+/** Share of run speed that counts as running: one key held along the block or the wall behind him leaves 0.63. With the walk key down nobody runs, although a walk along the rail reaches 0.7 in CS2. */
 const RUN = 0.62
 /** Distance to the enemy, how sharp he is, and seconds allowed from leaving run speed to the first bullet. */
 const TIERS = [
@@ -86,13 +86,14 @@ export const stop: SetDef = {
       const bot = sim.spawn({ pos: place(), look: v3(side * gap / 2, 0, 0), crouch: tier === 5 && rng.chance(0.3), brain: brainFor(T.level, { fov: 80 }) })
       s.hint = { rep: i, dir, gap, rest: v3(0, game.headY, -(T.near + T.far) / 2) } satisfies Hint
       let fastAt = -9
+      const runs = (): boolean => sim.speedFrac >= RUN && !sim.input.walk
       const from = sim.tele.shots.length, begin = sim.time
       /** The first bullet from the gap. One fired behind a block says nothing. */
       const first = (): ShotRec | undefined => sim.tele.shots.find((x, k) => k >= from && Math.abs(x.from.x) <= gap / 2 + 1.25)
       s.clock?.({ label: 'Cross', of: WHOLE, left: () => WHOLE - (sim.time - begin) })
-      s.clock?.({ label: 'Shoot', near: true, of: cap, left: () => (fastAt < 0 || sim.speedFrac >= RUN || first() ? cap : cap - (sim.time - fastAt)) })
+      s.clock?.({ label: 'Shoot', near: true, of: cap, left: () => (fastAt < 0 || runs() || first() ? cap : cap - (sim.time - fastAt)) })
       const end = await duel(s, [bot], WHOLE, () => {
-        if (!first()) fastAt = hidden() ? -9 : sim.speedFrac >= RUN ? sim.time : fastAt
+        if (!first()) fastAt = hidden() ? -9 : runs() ? sim.time : fastAt
         return dir * sim.player.pos.x > gap / 2 + 1.25 && !inSight(bot)
       })
       const shot = first(), after = shot ? shot.t - fastAt : 9, timeUp = sim.time - begin >= WHOLE - 0.1

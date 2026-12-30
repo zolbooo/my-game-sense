@@ -125,6 +125,23 @@ describe('stop', () => {
       }
     })
 
+    it(`stop ${game}: a walk is not a run, also along the rail, where it is faster`, async () => {
+      for (const tier of [1, 3]) {
+        let top = 0
+        const { s } = await cross(game, tier, 9001, (sim, h, hands) => {
+          const foe = hands.enemies(sim)[0]
+          hands.still(sim); sim.input.walk = true
+          if (!foe) { hands.aim(sim, 'lane', v3(sim.player.pos.x, 1.6, -20), true); sim.input.fwd = 1; sim.input.side = h.dir }
+          else if (hands.aim(sim, foe.id, headOf(foe, sim.profile), true) < 0.7 && sim.steady && sim.time - sim.weapon.lastAt > 0.25) hands.tap(sim)
+          top = Math.max(top, sim.speedFrac)
+          return true
+        })
+        // In the open it is 0.52 in CS2 and 0.6 in Valorant.
+        if (game === 'cs2') expect(top, 'share of run speed').toBeGreaterThan(0.65)
+        expect(ticks(s), `ticks at tier ${tier}`).toBe(0); expect(s.whys.filter(w => w.startsWith('You did not run')).length, `tier ${tier}`).toBeGreaterThan(10)
+      }
+    })
+
     it(`stop ${game}: nobody appears in view of someone who stands back from the block`, async () => {
       for (const z of [1.2, 1.9]) {
         const known = new Set<number>()
