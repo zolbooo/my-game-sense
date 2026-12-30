@@ -97,15 +97,20 @@ describe('gradebook', () => {
 describe('planner', () => {
   it('always has a set, mixes skills, and brings everyone to 4 in a reasonable number of sets', () => {
     for (const rate of [0.5, 0.7, 0.9]) {
-      const g = book(), rng = new Rng(7), p = new Planner(g, rng), seen = new Set<string>()
-      let n = 0, run = 0, last = '', longest = 0
-      while (!g.readyForFinal() && n < 1000) {
-        const s = p.next(n * 45_000); n++; seen.add(s.skill)
-        run = s.skill === last ? run + 1 : 1; last = s.skill; longest = Math.max(longest, run)
-        g.record([o({ skill: s.skill, tier: s.tier, layout: `l${n}`, pass: rng.chance(rate), review: s.review })], n * 45_000)
+      let sets = 0
+      for (let seed = 0; seed < 40; seed++) {
+        const g = book(), rng = new Rng(seed), p = new Planner(g, rng), seen = new Set<string>()
+        let n = 0, run = 0, last = '', longest = 0
+        while (!g.readyForFinal() && n < 1000) {
+          const s = p.next(n * 45_000); n++; seen.add(s.skill)
+          run = s.skill === last ? run + 1 : 1; last = s.skill; longest = Math.max(longest, run)
+          g.record([o({ skill: s.skill, tier: s.tier, layout: `l${n}`, pass: rng.chance(rate), review: s.review })], n * 45_000)
+        }
+        expect(seen.size).toBe(SKILL_IDS.length); expect(longest).toBe(2)
+        sets += n
       }
-      expect(seen.size).toBe(SKILL_IDS.length); expect(longest).toBeLessThanOrEqual(4)
-      expect(n).toBeLessThan({ 0.5: 560, 0.7: 240, 0.9: 160 }[rate]!)
+      // On average: how long it takes one player is mostly luck.
+      expect(sets / 40).toBeLessThan({ 0.5: 560, 0.7: 240, 0.9: 160 }[rate]!)
     }
   })
   it('plays the first set of a skill without a level at tier 2, unless Claude names another', () => {

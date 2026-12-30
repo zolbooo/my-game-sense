@@ -50,8 +50,8 @@ export class Planner {
     this.sinceReview++
     const q = this.queue.shift()
     if (q) return this.took(q)
-    // Three in a row on one skill, or three misses in a row, is enough for now.
-    if (!this.focus || this.run >= 3 || this.book.s.skills[this.focus].misses >= 3 || this.book.level(this.focus) >= TARGET) this.focus = this.pickFocus()
+    // Two in a row on one skill, as many as a level needs, or three misses in a row, is enough for now.
+    if (!this.focus || this.run >= 2 || this.book.s.skills[this.focus].misses >= 3 || this.book.level(this.focus) >= TARGET) this.focus = this.pickFocus()
     return this.took({ skill: this.focus, tier: this.tierFor(this.focus), review: false, by: 'planner' })
   }
 

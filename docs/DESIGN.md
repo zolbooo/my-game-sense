@@ -80,6 +80,8 @@ utility, economy, line-ups, agents and real maps are left out.
 - The first set of a skill that is still unmeasured after that finds its level. It is played at tier 2. A pass sets level 2 at
   once, unless a cue came before it. Otherwise the level is 1 if at least half of the set went right, and 0 if not.
 - A failed set removes one held pass. A failed review is played once more; failing that too drops one level.
+- The planner plays at most two sets of one skill in a row, as many as a level needs. Claude's own plan and the "Again" button
+  are free of that, and a review may come in between.
 - Pass marks are fixed and difficulty moves. Aim sets are 20 reps with a bar of 15, or 14 for Crossing.
 
 ## The opening
