@@ -202,7 +202,8 @@ export class Session {
       const detail = this.mode === 'lesson' ? 'Tutorial. It does not count towards a level.'
         : this.book.s.phase === 'diagnostic' ? 'These sets find your levels. You see them after the last one.'
         : id && this.d.link.never && this.book.s.skills[id].level === 4 ? `${this.name(id)}: level 4, the highest in this copy.`
-        : id ? `${this.name(id)}: level ${this.book.s.skills[id].level ?? '?'}. For the next level: ${this.book.missing(id)}.` : `Sets played: ${this.book.s.sets}.`
+        : id && this.book.s.skills[id].level === null ? `${this.name(id)}: not measured yet. One set${this.book.s.skills[id].prompted ? ' without a cue' : ''} finds your level.`
+        : id ? `${this.name(id)}: level ${this.book.s.skills[id].level}. For the next level: ${this.book.missing(id)}.` : `Sets played: ${this.book.s.sets}.`
       const c = await ui.pause({ map: this.book.map(id ?? null), save: this.book.save(), detail })
       if (c.do === 'resume') return
       if (c.do === 'settings') {
@@ -454,7 +455,7 @@ export class Session {
     this.d.link.tell(`The diagnostic is over. Levels:\n${this.book.map()}\nNext: ${this.pending.skill} tier ${this.pending.tier}.`)
     if (await this.result({
       title: 'Your levels', score: `${this.book.percent}%`, pass: null, changes: [], map: this.book.map(this.pending.skill), next: this.upNext(),
-      facts: [`Each skill goes from 0 to 5.${this.d.link.never ? ' The last level needs the Claude tutor, so here 4 is the highest.' : ''} A question mark means nothing has measured it yet: its first set will.`, 'A level goes up after two passes one tier above it, on different maps.'],
+      facts: [`Each skill goes from 0 to 5.${this.d.link.never ? ' The last level needs the Claude tutor, so here 4 is the highest.' : ''} A question mark means: not measured yet. The first set of that skill finds your level.`, 'A level goes up after two passes one tier above it, on different maps.'],
     }) === 'chat') await this.chat()
   }
 

@@ -328,7 +328,7 @@ describe('session', () => {
     await r.until(() => r.s.book.s.sets >= 2)
     const seen = r.log.filter(l => /^(ready|result)/.test(l)).map(l => l.split(' | ')[0])
     expect(seen.slice(0, 6)).toEqual(['ready T-stop', 'ready T-spray', 'ready T-clear', 'ready T-trade', 'ready T-clutch', 'result Your levels'])
-    expect(r.results[0].map).toContain('overall'); expect(r.results[0].facts[0]).toContain('A question mark means nothing has measured it yet: its first set will.')
+    expect(r.results[0].map).toContain('overall'); expect(r.results[0].facts[0]).toContain('A question mark means: not measured yet. The first set of that skill finds your level.')
     expect(r.s.book.s.skills.stop.level).toBeGreaterThanOrEqual(3); expect(r.s.book.s.phase).toBe('training')
     expect(r.told.length).toBeGreaterThan(6)
   })
@@ -583,6 +583,13 @@ describe('session', () => {
     await r.s.lost(); await r.until(() => r.log.some(l => l.startsWith('pause')))
     // The next level would take a teach-back, which needs a tutor.
     expect(r.log.find(l => l.startsWith('pause'))).toContain('level 4, the highest in this copy.')
+  })
+  it('the pause menu says in words that a skill has no level yet', async () => {
+    const r = rig({ sets: { stop: quick('stop'), flash: quick('flash') } })
+    const menu = async (sets: number): Promise<string | undefined> => { await r.until(() => r.results.length === sets && r.stage.running); await r.s.lost(); return r.log.filter(l => l.startsWith('pause')).at(-1) }
+    expect(await menu(1)).toBe('pause T-flash: not measured yet. One set finds your level.')
+    r.s.book.cued('flash'); expect(await menu(1)).toBe('pause T-flash: not measured yet. One set without a cue finds your level.')
+    r.s.book.s.skills.flash.prompted = false; expect(await menu(2)).toBe('pause T-flash: level 2. For the next level: 2 more passes at tier 3.')
   })
   it('losing the mouse pauses, and leaving goes to the first screen', async () => {
     let homes = 0
