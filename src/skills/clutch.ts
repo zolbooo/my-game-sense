@@ -599,7 +599,7 @@ export const clutch: SetDef = {
         if (!rep.why) { if (holding) held++; else defused++ }
         if (rep.won) b.won++
         // A tick for a lost round looks like a mistake without a word about it.
-        const lost = rep.why || rep.won ? '' : !sim.player.alive ? 'Right decision, lost the fight' : holding ? 'Right decision, but he finished the defuse' : `Right decision, but the ${game.bombName} went off`
+        const lost = rep.why || rep.won ? '' : !sim.player.alive ? 'Right decision, lost the fight' : holding ? 'Right decision, but he finished the defuse' : 'Right decision, but the fight left no time to defuse'
         s.progress(i + 1, REPS, !rep.why, rep.why || lost)
         // Whoever is left fights on until one of them is down or out of sight, and does not stand and wait for it.
         const stood = sim.time, seen = (): Actor[] => rep.men.filter(a => a.alive && inView(sim, a))

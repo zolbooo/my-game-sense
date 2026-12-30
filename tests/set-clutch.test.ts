@@ -314,7 +314,7 @@ describe('clutch says what it counts', () => {
           if (game === 'val') expect(r.why).not.toContain('bomb')
         }
         if (r.ok && !r.alive) { lost++; expect(r.why).toBe('Right decision, lost the fight') }
-        if (r.ok && r.alive) expect(r.why).toMatch(r.role === 'hold' ? /^(Right decision, but he finished the defuse)?$/ : /^(Right decision, but the (bomb|spike) went off)?$/)
+        if (r.ok && r.alive) expect(r.why).toMatch(r.role === 'hold' ? /^(Right decision, but he finished the defuse)?$/ : /^(Right decision, but the fight left no time to defuse)?$/)
         expect(r.tip, 'nothing under the clock once the round is over').toBe('')
       }
       expect(lost).toBeGreaterThan(0)
