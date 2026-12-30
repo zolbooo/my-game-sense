@@ -214,7 +214,7 @@ describe('prompt', () => {
     // Whoever peeks at the first sound fails tiers 4 and 5, see tests/set-clutch.test.ts. Fakes are far too short to leave the half.
     expect(of('clutch')).toContain('With two of them still wait until the defuse is real'); expect(of('clutch')).not.toMatch(/sooner|half of it stays/)
     // In Second in nobody goes back behind cover. The time runs out.
-    expect(of('trade')).toContain('(from far back you come too late)')
+    expect(of('trade')).toContain('within about two seconds'); expect(of('trade')).toContain('(from far back you come too late)'); expect(of('trade')).not.toContain('cover')
   })
 })
 
