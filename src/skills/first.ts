@@ -104,22 +104,22 @@ export const first: SetDef = {
   title: 'Post',
   brief: 'Hold the post. People come out of cover one at a time and shoot at you: kill each one before he kills you.',
   limit: () => `Pass: ${BAR} of ${REPS}, and ${HEADS} first bullets on the head.`,
-  about: `20 fights, ${BAR} needed. A fight counts when he dies and the player lives. The set also needs ${HEADS} first bullets on the head (one that only the rifle's spread took wide counts), because a miss followed at once by a hit often still wins. Each enemy comes out of cover after a random wait, most of them 2 to 10 degrees from wherever the crosshair is at that moment, and shoots until someone is dead. The gun works as in the game, so a second bullet can still win. He is quick enough that a first bullet on the head wins, and that checking the aim for long usually loses. The first bullet is measured for the facts: "past" means the crosshair had crossed the head, "short" means it had not reached it. Clicks made with the crosshair still moving are listed apart from clicks after it had settled. At tier 5 some come out at 4 to 5 m, where the head is 3 degrees wide and there is no time to settle, and some at 23 m looking away, where the head is 0.6 degrees wide and there is time to settle: they turn round after the first bullet, or by themselves about 2 s after they stop.`,
+  about: `20 fights, ${BAR} needed. A fight counts when he dies and the player lives. The set also needs ${HEADS} first bullets on the head, because a miss followed at once by a hit often still wins. Each enemy comes out of cover after a random wait, most of them 2 to 10 degrees from wherever the crosshair is at that moment, and shoots until someone is dead. The gun works as in the game, so a second bullet can still win. He is quick enough that a first bullet on the head wins, and that checking the aim for long usually loses. The first bullet is measured for the facts: "past" means the crosshair had crossed the head, "short" means it had not reached it. Clicks made with the crosshair still moving are listed apart from clicks after it had settled. At tier 5 some come out at 4 to 5 m, where the head is 3 degrees wide and there is no time to settle, and some at 23 m looking away, where the head is 0.6 degrees wide and there is time to settle: they turn round after the first bullet, or by themselves about 2 s after they stop.`,
   tiers: ['8 to 11 m, small turns, slow enemies', '9 to 13 m, mostly within 10 degrees, quicker enemies', '10 to 15 m, some further to the side, some swing wide', '12 to 19 m, sharp enemies, many swing wide', 'as sharp as at tier 3, but some sharper ones at 4 m and some at 23 m looking away'],
 
   async run(s, tier) {
     const { sim, rng, game } = s, T = TIERS[tier - 1]
     const family = rng.pick(['pillars', 'doorways', 'crates'] as const)
     const kinds: Kind[] = tier === 5 ? rng.shuffle<Kind>([...Array<Kind>(5).fill('close'), ...Array<Kind>(5).fill('unaware'), ...Array<Kind>(10).fill('plain')]) : Array<Kind>(REPS).fill('plain')
-    const count = { won: 0, died: 0, none: 0, early: 0, body: 0, moving: 0, spread: 0 }
+    const count = { won: 0, died: 0, none: 0, early: 0, body: 0, moving: 0, wide: 0 }
     const miss: Record<Miss, number> = { past: 0, short: 0, high: 0, low: 0 }
-    const clicks: { t: number; on: boolean; still: boolean; won: boolean; kind: Kind }[] = []
+    const clicks: { t: number; head: boolean; still: boolean; won: boolean; kind: Kind }[] = []
     const met: V3[] = []
     let exits: Exit[] = []
     /** What there is to read about the last fight. */
     let why = ''
     /** It decides as much as the marks do, so it is on the screen all the time. */
-    const tell = (): void => s.tip?.(`First bullets on the head: ${clicks.filter(c => c.on).length} (${HEADS} needed)`)
+    const tell = (): void => s.tip?.(`First bullets on the head: ${clicks.filter(c => c.head).length} (${HEADS} needed)`)
     /** Hidden from where the player is now, and in full view once out. */
     const works = (e: Exit): boolean => {
       const eye = sim.eye(1), a = makeBody(e.from)
@@ -195,11 +195,11 @@ export const first: SetDef = {
         const err = shot.err, range = dist(shot.from, v3(bot.pos.x, shot.from.y, bot.pos.z)), size = Math.atan2(game.headR, range) / DEG
         const zone = shot.hit?.zone ?? null, on = zone === 'head' || (err !== null && err.total <= size), still = pace(bot.id, shot.t) < STILL
         const t = shot.t - rec.seenT!
-        head = on
-        clicks.push({ t, on, still, won: end.won, kind })
+        head = zone === 'head'
+        clicks.push({ t, head, still, won: end.won, kind })
         why = zone ? 'Your first bullet hit his body, not his head, and he killed you' : 'Your aim was right, but the bullet spread and missed'
         if (!shot.steady) { count.moving++; why = 'You were moving when you shot, so it went wide' }
-        else if (on && !zone) count.spread++
+        if (on && !head) count.wide++
         if (!on && err) {
           const start = rec.errAtSeen?.yaw ?? 0
           const how: Miss = Math.abs(err.pitch) > Math.abs(err.yaw) ? (err.pitch > 0 ? 'high' : 'low') : err.yaw * start > 0 ? 'short' : 'past'
@@ -213,16 +213,17 @@ export const first: SetDef = {
       }
       if (end.won) {
         count.won++
-        why = head ? '' : early || !shot ? 'Won, but you were shooting before he came out' : 'Won, but your first bullet missed the head'
+        why = head ? '' : early || !shot ? 'Won, but you were shooting before he came out' : shot.steady ? 'Won, but your first bullet missed the head' : 'Won, but you were moving when you shot'
       } else count.died++
       s.progress(i + 1, REPS, end.won, why); tell()
     }
 
-    const missed = miss.past + miss.short + miss.high + miss.low, ons = clicks.filter(c => c.on), offs = clicks.filter(c => !c.on)
+    const missed = miss.past + miss.short + miss.high + miss.low, ons = clicks.filter(c => c.head), offs = clicks.filter(c => !c.head)
     const facts: string[] = [`Won ${count.won} fights, died in ${count.died}. First bullet on the head in ${ons.length}, ${HEADS} needed.`]
     const aimed = clicks.filter(c => c.kind !== 'close'), still = aimed.filter(c => c.still), moving = aimed.filter(c => !c.still)
-    const hits = (a: typeof clicks): number => a.filter(c => c.on).length, wins = (a: typeof clicks): number => a.filter(c => c.won).length
-    if (missed) facts.push(`${missed} of ${REPS} first bullets were not on the head: ${miss.past} past him, ${miss.short} short of him, ${miss.high} above, ${miss.low} below. ${count.body} of them hit the body.`)
+    const hits = (a: typeof clicks): number => a.filter(c => c.head).length, wins = (a: typeof clicks): number => a.filter(c => c.won).length
+    if (missed) facts.push(`${missed} of ${REPS} first bullets were aimed beside the head: ${miss.past} past him, ${miss.short} short of him, ${miss.high} above, ${miss.low} below. ${count.body} of them hit the body.`)
+    if (count.wide) facts.push(`${times(count.wide)} the crosshair was on the head, but the bullet went beside it.`)
     if (ons.length >= 6 && offs.length >= 6) facts.push(`First bullet on the head: won ${wins(ons)} of ${ons.length}. First bullet elsewhere: won ${wins(offs)} of ${offs.length}.`)
     if (still.length >= 6 && moving.length >= 6) facts.push(`Clicked with the crosshair still moving: ${hits(moving)} of ${moving.length} on the head. Clicked after it settled: ${hits(still)} of ${still.length}.`)
     else if (moving.length >= 6) facts.push(`${moving.length} of ${aimed.length} first clicks came with the crosshair still moving${tier === 5 ? ', the close ones left out' : ''}.`)
