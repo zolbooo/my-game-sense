@@ -137,7 +137,7 @@ describe('stage', () => {
     s.start(); const w = s.wait(5); s.abort()
     await expect(w).rejects.toBeInstanceOf(Aborted); await expect(s.wait(1)).rejects.toBeInstanceOf(Aborted)
   })
-  it('every set of the opening can end at the sixth loss in a row', async () => {
+  it('every set of the opening can end at the sixth failed try in a row', async () => {
     for (const id of DIAGNOSTIC) {
       const s = newStage(11)
       let end: unknown = null
@@ -340,7 +340,7 @@ describe('session', () => {
   it('only the first card of the opening says that it is hard on purpose', async () => {
     const r = rig(); await r.until(() => r.results.length >= 1)
     const [first, ...rest] = r.log.filter(l => l.startsWith('ready')).slice(0, 5)
-    expect(first).toBe('ready T-stop | Set 1 of 5. These sets are hard on purpose, to find your level. Losing most fights is normal, and 6 losses in a row end a set.')
+    expect(first).toBe('ready T-stop | Set 1 of 5. These sets are hard on purpose, to find your level. Losing most fights is normal, and 6 failed tries in a row end a set.')
     expect(rest.map(l => l.split(' | ')[1])).toEqual([2, 3, 4, 5].map(n => `Set ${n} of 5. Your levels come after the last one`))
   })
   it('the first card offers the tutorial that its set needs, until it was done or passed over', async () => {
@@ -358,7 +358,7 @@ describe('session', () => {
     // Leaving it half way is neither.
     expect(await play('learn', true)).toEqual({ ran: 1, cards: ['T-stop + Stopping tutorial', 'T-stop + Stopping tutorial', 'T-stop'] })
   })
-  it('a set of the opening ends after six losses in a row and counts with what was won, a later one does not', async () => {
+  it('a set of the opening ends after six failed tries in a row and counts with what was won, a later one does not', async () => {
     const played: Partial<Record<SkillId, number>> = {}
     const tries = (skill: SkillId, won: (n: number) => boolean): SetDef => ({ ...quick(skill), async run(s) {
       let good = 0
@@ -366,7 +366,7 @@ describe('session', () => {
       for (let i = 1; i <= 20; i++) { await s.wait(0.1); played[skill] = i; if (won(i)) good++; s.progress(i, 20, won(i), won(i) ? '' : `You were ${i} m away`) }
       return { pass: false, score: `${good} of 20`, share: good / 20, layout: 'a', facts: ['Played to the end.'], also: { peek: 1, [skill === 'stop' ? 'first' : 'sound']: 1 } }
     } })
-    // Two won and then nothing more, never six lost in a row, and six in a row that are also the last.
+    // Two won and then nothing more, never six failed in a row, and six in a row that are also the last.
     const sets = { stop: tries('stop', n => n <= 2), spray: tries('spray', n => n % 6 === 0), clear: tries('clear', n => n <= 14) }, r = rig({ sets })
     await r.until(() => r.results.length >= 1)
     expect(played).toEqual({ stop: 8, spray: 20, clear: 20 })
@@ -375,9 +375,9 @@ describe('session', () => {
     expect([skills.stop.level, skills.spray.level, skills.clear.level]).toEqual([0, 0, 2])
     expect([skills.first.level, skills.peek.level, skills.sound.level]).toEqual([null, 3, 3])
     const [cut, full] = r.told.filter(t => t.startsWith('SET'))
-    expect(cut).toMatch(/FAIL 2 of 20, cut short after 8\n/); expect(cut).toContain('6 times, for example: You were 8 m away.'); expect(cut).not.toContain('Also measured')
+    expect(cut).toMatch(/FAIL 2 of 20, cut short after 8\n/); expect(cut).toContain('ends after 6 failed tries in a row. 6 times, for example: You were 8 m away.'); expect(cut).not.toContain('Also measured')
     expect(full).toContain('Played to the end.'); expect(r.saved.past[0].score).toBe('2 of 20, cut short after 8')
-    expect(r.log.slice(1, 3)).toEqual([expect.stringMatching(/^toast That set ended early: 6 losses in a row/), 'ready T-spray | Set 2 of 3. Your levels come after the last one'])
+    expect(r.log.slice(1, 3)).toEqual(['toast 6 failed tries in a row are enough to find your level.', 'ready T-spray | Set 2 of 3. Your levels come after the last one'])
     const after = rig({ sets: { stop: sets.stop }, saved: { book: at(1) } })
     await after.until(() => after.results.length >= 1)
     expect(played.stop).toBe(20); expect(after.results[0].score).toBe('2 of 20'); expect(after.log.some(l => l.startsWith('toast'))).toBe(false)

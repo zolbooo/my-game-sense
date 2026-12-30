@@ -114,7 +114,7 @@ async function cards(): Promise<void> {
   await b.close()
 }
 
-/** The first sets of someone new: the tutorial on the first card and the way back, then six losses in a row. */
+/** The first sets of someone new: the tutorial on the first card and the way back, then six failed tries in a row. */
 async function opening(): Promise<void> {
   const b = await chromium.launch({ channel: 'chrome', headless: true })
   try {
@@ -131,7 +131,11 @@ async function opening(): Promise<void> {
     if (shots) await p.screenshot({ path: `${shots}/opening-set.png` })
     // Nobody is at the controls, so every crossing runs out of time.
     await q('(() => { __game.stage.speed = 10 })()')
-    const next = await card(), note = await p.locator('.gs-toast').innerText(); check('six losses in a row end the set, and a note on the next card says why', /Set 2 of 5/.test(next) && /ended early/.test(note), `${note} / ${next}`)
+    const next = await card(), note = await p.locator('.gs-toast').innerText(); check('six failed tries in a row end the set, and a note on the next card says why', /Set 2 of 5/.test(next) && /^6 failed tries in a row/.test(note), `${note} / ${next}`)
+    // In a small window the box about the tutor comes close to the note.
+    await p.setViewportSize({ width: 800, height: 600 })
+    const free = await q<number>('(() => { const words = document.createRange(), box = document.querySelector(".gs-tutor"); words.selectNodeContents(document.querySelector(".gs-toast")); return (box.hidden ? innerWidth : box.getBoundingClientRect().left) - words.getBoundingClientRect().right })()')
+    check('no word of the note is covered in a small window', free > 0, `${Math.round(free)} px free`)
     if (shots) await p.screenshot({ path: `${shots}/opening-next.png` })
   } catch (e) { check('the opening', false, String(e).slice(0, 300)) }
   await b.close()

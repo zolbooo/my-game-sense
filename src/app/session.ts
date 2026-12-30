@@ -29,8 +29,8 @@ type Sets = Partial<Record<SkillId, SetDef>>
 /** Together they touch every skill but flashes, which start unmeasured. */
 export const DIAGNOSTIC: readonly SkillId[] = ['stop', 'spray', 'clear', 'trade', 'clutch']
 export const DIAGNOSTIC_TIER = 3
-/** Tries lost in a row that end a set of the diagnostic. It is hard on purpose, and by then it has said what it can. */
-const LOST = 6
+/** Failed tries in a row that end a set of the diagnostic. It is hard on purpose, and by then it has said what it can. */
+const FAILED = 6
 /** Sets between two teach-back offers, and before a declined final assessment is offered again. */
 const TEACH_GAP = 10, FINAL_GAP = 10
 const PAST_KEPT = 60
@@ -409,7 +409,7 @@ export class Session {
         this.mode = 'over'; stage.sim.holdFire = Infinity
         await stage.wait(BEAT)
         return r
-      }, opening ? { enough: LOST } : {})
+      }, opening ? { enough: FAILED } : {})
     } catch (e) {
       if (e instanceof Aborted) throw e
       console.error(e)
@@ -418,11 +418,12 @@ export class Session {
     } finally { this.playing = null }
   }
 
-  /** The result of a set that ended after LOST tries in a row. What it would have measured on the side stays unmeasured. */
+  /** The result of a set that ended after FAILED tries in a row. What it would have measured on the side stays unmeasured. */
   private cutShort(e: unknown): SetResult {
     if (!(e instanceof Enough)) throw e
-    this.d.ui.toast(`That set ended early: ${LOST} losses in a row are enough to find your level.`)
-    return { pass: false, score: `${e.won} of ${e.total}, cut short after ${e.done}`, share: e.won / e.total, layout: 'not known', facts: [`Every set of the diagnostic ends after ${LOST} lost tries in a row.`, ...reasons(this.d.stage.whys)] }
+    // Not "losses": someone can win every fight and still get a cross each time for how he won it.
+    this.d.ui.toast(`${FAILED} failed tries in a row are enough to find your level.`)
+    return { pass: false, score: `${e.won} of ${e.total}, cut short after ${e.done}`, share: e.won / e.total, layout: 'not known', facts: [`Every set of the diagnostic ends after ${FAILED} failed tries in a row.`, ...reasons(this.d.stage.whys)] }
   }
 
   /** Files a finished set with the tutor. `next` is what is already decided. */
@@ -441,7 +442,7 @@ export class Session {
     const left = (): SkillId[] => probesLeft(saved.probes, sets).filter(id => !broken.has(id))
     for (let id = left()[0]; id; id = left()[0]) {
       const def = sets[id]!, from = this.newest(), n = saved.probes.length + 1
-      const say = n === 1 ? `These sets are hard on purpose, to find your level. Losing most fights is normal, and ${LOST} losses in a row end a set.` : 'Your levels come after the last one'
+      const say = n === 1 ? `These sets are hard on purpose, to find your level. Losing most fights is normal, and ${FAILED} failed tries in a row end a set.` : 'Your levels come after the last one'
       const r = await this.play(def, DIAGNOSTIC_TIER, `Set ${n} of ${n - 1 + left().length}. ${say}`)
       if (!r) { broken.add(id); continue }
       saved.probes.push({ skill: id, share: r.share, also: r.also ?? {} })

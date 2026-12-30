@@ -38,7 +38,7 @@ export interface Start {
   enough?: number
 }
 
-/** Thrown out of a set when so many tries in a row were lost, see Start.enough. */
+/** Thrown out of a set when so many tries in a row failed, see Start.enough. */
 export class Enough extends Error {
   constructor(readonly won: number, readonly done: number, readonly total: number) { super('too many crosses in a row'); this.name = 'Enough' }
 }
