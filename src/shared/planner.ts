@@ -24,7 +24,8 @@ export class Planner {
 
   constructor(private book: Gradebook, private rng: Rng) {}
 
-  tierFor(id: SkillId): number { return Math.max(1, Math.min(5, this.book.level(id) + 1 + (this.nudge[id] ?? 0))) }
+  /** One above the level. The first set of a skill that nothing has measured yet is at tier 2, to find it. */
+  tierFor(id: SkillId): number { return Math.max(1, Math.min(5, (this.book.s.skills[id].level ?? 1) + 1 + (this.nudge[id] ?? 0))) }
 
   /** Claude's plan. Tier is held within one of what the skill has earned, so nobody is thrown at tier 5 or parked at 1. */
   request(skill: SkillId, tier: number | undefined, sets: number): PlannedSet[] {

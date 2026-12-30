@@ -34,8 +34,8 @@ export interface GradeState {
   final: Partial<Record<SkillId, boolean>>
 }
 
-/** What a finished set says about one skill. */
-export interface SetOutcome { skill: SkillId; tier: number; layout: string; pass: boolean; review?: boolean }
+/** What a finished set says about one skill. `share` of it went right, 0 to 1. */
+export interface SetOutcome { skill: SkillId; tier: number; layout: string; pass: boolean; share: number; review?: boolean }
 export interface LevelChange { skill: SkillId; from: number | null; to: number }
 
 export const TARGET = 4
@@ -84,8 +84,12 @@ export class Gradebook {
       if (this.s.phase === 'final') {
         this.s.final[o.skill] = o.pass
         if (!o.pass) st.level = Math.max(0, (from ?? 0) - 1)
-      } else if (o.pass) this.passed(o, st, now)
-      else this.failed(o, st)
+      } else {
+        // The first set of a skill that nothing has measured yet finds its level, but a pass with a cue is no proof.
+        if (st.level === null && !(o.pass && st.prompted)) st.level = o.pass ? Math.min(2, o.tier) : o.tier > 1 && o.share >= 0.5 ? 1 : 0
+        if (o.pass) this.passed(o, st, now)
+        else this.failed(o, st)
+      }
       st.playedAt = this.s.sets
       if (st.level !== from && st.level !== null) changes.push({ skill: o.skill, from, to: st.level })
     }
@@ -141,6 +145,7 @@ export class Gradebook {
   /** What is still missing for the next level, for the tutor and for the pause menu. */
   missing(id: SkillId): string {
     const st = this.s.skills[id], next = this.level(id) + 1
+    if (st.level === null) return `one set${st.prompted ? ' without a cue' : ''}, which measures it`
     if (next > 5) return 'nothing, it is at 5'
     const at = st.held.filter(h => h.tier >= next), layouts = new Set(at.map(h => h.layout)).size, out: string[] = []
     if (layouts < 2) out.push(`${2 - layouts} more pass${layouts === 1 ? '' : 'es'} at tier ${next}`)

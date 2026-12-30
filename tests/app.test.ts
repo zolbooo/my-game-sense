@@ -277,7 +277,7 @@ describe('report', () => {
   it('has everything Claude needs', () => {
     const t = report(base, book)
     expect(t.split('\n')[0]).toContain('Valorant')
-    for (const s of ['stop', 'tier 2', 'yard', 'PASS', '15 of 20', 'Died twice.', 'first 50%', 'm1', 'Crossing 3', 'Shot at 60%.', 'Level ?/5', '2 more passes at tier 1', 'Misses in a row: 0', '9 of 20', 'peek tier 1', 'Cue: allowed', 'Question: Too soon.']) expect(t).toContain(s)
+    for (const s of ['stop', 'tier 2', 'yard', 'PASS', '15 of 20', 'Died twice.', 'first 50%', 'm1', 'Crossing 3', 'Shot at 60%.', 'Level ?/5', 'one set, which measures it', 'Misses in a row: 0', '9 of 20', 'peek tier 1', 'Cue: allowed', 'Question: Too soon.']) expect(t).toContain(s)
   })
   it('stays short whatever happens, and keeps the fixed lines', () => {
     const t = report({ ...base, result: { ...base.result, facts: Array(20).fill('A long fact about what happened in this set.') as string[] }, moments: Array.from({ length: 6 }, (_, i) => ({ id: `m${i}`, label: 'L'.repeat(60), truth: 'T'.repeat(900) }) as Moment) }, book)
@@ -304,7 +304,7 @@ describe('decisions', () => {
   it('a skill without a set does not hold up the final assessment', () => {
     const b = new Course(Gradebook.load(at(0, { stop: 4 })).s, id => id === 'stop')
     expect(b.readyForFinal()).toBe(true); b.startFinal(); expect(b.finalLeft()).toEqual(['stop'])
-    b.record([{ skill: 'stop', tier: 4, layout: 'a', pass: true }], 0); expect(b.finishFinal(true)).toBe(true)
+    b.record([{ skill: 'stop', tier: 4, layout: 'a', pass: true, share: 1 }], 0); expect(b.finishFinal(true)).toBe(true)
   })
   it('an older save goes back to training for a set that has been added since', () => {
     const phase = (was: 'final' | 'done', over: Partial<Record<SkillId, number>>, final: Partial<Record<SkillId, boolean>>, has = (_: SkillId): boolean => true): string => new Course({ ...Gradebook.load(at(4, over)).s, phase: was, final }, has).s.phase
@@ -328,7 +328,7 @@ describe('session', () => {
     await r.until(() => r.s.book.s.sets >= 2)
     const seen = r.log.filter(l => /^(ready|result)/.test(l)).map(l => l.split(' | ')[0])
     expect(seen.slice(0, 6)).toEqual(['ready T-stop', 'ready T-spray', 'ready T-clear', 'ready T-trade', 'ready T-clutch', 'result Your levels'])
-    expect(r.results[0].map).toContain('overall')
+    expect(r.results[0].map).toContain('overall'); expect(r.results[0].facts[0]).toContain('A question mark means nothing has measured it yet: its first set will.')
     expect(r.s.book.s.skills.stop.level).toBeGreaterThanOrEqual(3); expect(r.s.book.s.phase).toBe('training')
     expect(r.told.length).toBeGreaterThan(6)
   })
@@ -404,6 +404,15 @@ describe('session', () => {
     await r.until(() => r.results.length >= 1)
     expect(r.results[0].facts).toEqual(['3 times, for example: You were 4 m away.']); expect(r.told.some(t => t.includes('Median distance 2.5 m.'))).toBe(true)
     expect(shown - over).toBeGreaterThan(0.45)
+  })
+  it('how much of a failed first set went right decides its level, and only a pass gets the tune for a new level', async () => {
+    const b = Gradebook.load(at(3)); b.s.skills.flash.level = null
+    const half: SetDef = { ...quick('flash'), async run(s) { s.load([], v3(), 0); await s.wait(0.2); return { pass: false, score: '7 of 12', share: 7 / 12, layout: 'a', facts: [] } } }
+    const played = vi.spyOn(sound, 'ui'), r = rig({ sets: { ...all(), flash: half }, saved: { book: b.save() } })
+    await r.until(() => r.results.length >= 1)
+    expect(r.log.find(l => l.startsWith('ready'))).toBe('ready T-flash | Set 1, tier 2')
+    expect(r.results[0].changes).toEqual([{ skill: 'flash', from: null, to: 1 }]); expect(played.mock.calls).toEqual([['bad']])
+    played.mockRestore()
   })
   it('works with a single set', async () => { const r = rig({ sets: { stop: quick('stop') } }); await r.until(() => r.s.book.s.sets >= 4); expect(r.s.book.level('stop')).toBeGreaterThan(0) })
   it('a set that breaks does not end the session', async () => {

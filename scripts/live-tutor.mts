@@ -93,7 +93,7 @@ async function play(): Promise<void> {
   const { result, stage } = await playHeadless(def, game, tier, 7000 + book.s.sets * 13, skill === 'stop' ? { ...def.rookie, shoot: 'as soon as he sees him', stop: 'let go' } : def.rookie)
   const fresh = stage.moments.slice(0, 3).map((m, i) => ({ ...m, id: `m${moments.length + i + 1}` }))
   moments.push(...fresh)
-  const changes = book.record([{ skill, tier, layout: result.layout, pass: result.pass, review }], Date.now())
+  const changes = book.record([{ skill, tier, layout: result.layout, pass: result.pass, share: result.share, review }], Date.now())
   pending = now()
   await tell(report({ game: PROFILES[game], def, tier, review, result, changes, moments: fresh, past, next: [pending, ...planner.queue], ask: planner.askBlocked(), cue: planner.cueBlocked() }, book))
   past.push({ skill, tier, pass: result.pass, score: result.score })

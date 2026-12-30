@@ -77,6 +77,8 @@ utility, economy, line-ups, agents and real maps are left out.
   least one must be unprompted: no cue on that skill since you last played a different one.
 - Level 5 also needs a teach-back.
 - The diagnostic places a skill at 3 at most.
+- The first set of a skill that is still unmeasured after that finds its level. It is played at tier 2. A pass sets level 2 at
+  once, unless a cue came before it. Otherwise the level is 1 if at least half of the set went right, and 0 if not.
 - A failed set removes one held pass. A failed review is played once more; failing that too drops one level.
 - Pass marks are fixed and difficulty moves. Aim sets are 20 reps with a bar of 15, or 14 for Crossing.
 

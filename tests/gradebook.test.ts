@@ -7,7 +7,7 @@ import { SKILL_IDS } from '../src/shared/skills'
 
 const DAY = 86_400_000
 const book = (level = 0): Gradebook => { const g = new Gradebook(); g.s.phase = 'training'; for (const id of SKILL_IDS) g.s.skills[id].level = level; return g }
-const o = (over: Partial<SetOutcome> = {}): SetOutcome => ({ skill: 'peek', tier: 1, layout: 'a', pass: true, ...over })
+const o = (over: Partial<SetOutcome> = {}): SetOutcome => ({ skill: 'peek', tier: 1, layout: 'a', pass: true, share: 1, ...over })
 
 describe('gradebook', () => {
   it('needs two layouts for a raise', () => {
@@ -48,6 +48,32 @@ describe('gradebook', () => {
     const g = new Gradebook(); g.place({ peek: 1, stop: 0.3 }); g.endDiagnostic()
     expect(g.level('peek')).toBe(3); expect(g.level('stop')).toBe(1); expect(g.s.skills.sound.level).toBeNull(); expect(g.map()).toContain('?/5')
   })
+  it('the first set of a skill that nothing has measured sets its level', () => {
+    const first = (over: Partial<SetOutcome>): number | null => {
+      const g = book(3); g.s.skills.peek.level = null
+      const changes = g.record([o({ tier: 2, ...over })], 0), { level } = g.s.skills.peek
+      expect(changes).toEqual([{ skill: 'peek', from: null, to: level }])
+      return level
+    }
+    expect(first({})).toBe(2)
+    expect([0.7, 0.5, 0.49, 0].map(share => first({ pass: false, share }))).toEqual([1, 1, 0, 0])
+    // The tutor may have planned another tier. One set shows no more than its own tier, and never more than 2.
+    expect([first({ tier: 1 }), first({ tier: 1, pass: false, share: 0.6 }), first({ tier: 3 })]).toEqual([1, 0, 2])
+  })
+  it('after its first set a skill needs two passes again, and a first pass with a cue does not count', () => {
+    const g = book(3); g.s.skills.peek.level = g.s.skills.stop.level = null
+    g.cued('stop'); g.record([o({ skill: 'stop', tier: 2, pass: false, share: 0.6 })], 0); expect(g.s.skills.stop.level).toBe(1)
+    g.cued('peek'); g.record([o({ tier: 2 })], 0); expect(g.s.skills.peek.level).toBeNull(); expect(g.missing('peek')).toBe('one set without a cue, which measures it')
+    g.record([o({ skill: 'sound', tier: 3 })], 0); expect(g.missing('peek')).toBe('one set, which measures it')
+    g.record([o({ tier: 2 })], 0); expect(g.level('peek')).toBe(2)
+    g.record([o({ tier: 3 })], 0); g.record([o({ tier: 3 })], 0); expect(g.level('peek')).toBe(2)
+    g.record([o({ tier: 3, layout: 'b' })], 0); expect(g.level('peek')).toBe(3)
+  })
+  it('an older save with a pass held for a skill without a level loads, and the next set measures it', () => {
+    const g = book(3); Object.assign(g.s.skills.flash, { level: null, held: [{ layout: 'a', tier: 1, unprompted: true }], misses: 0 })
+    const h = Gradebook.load(g.save()); expect(h.s).toEqual(g.s)
+    h.record([o({ skill: 'flash', tier: 2, layout: 'b' })], 0); expect(h.level('flash')).toBe(2)
+  })
   it('sends a failed final back to training', () => {
     const g = book(4); g.startFinal()
     for (const id of SKILL_IDS) g.record([o({ skill: id, tier: 4, pass: id !== 'trade' })], 0)
@@ -81,6 +107,14 @@ describe('planner', () => {
       expect(seen.size).toBe(SKILL_IDS.length); expect(longest).toBeLessThanOrEqual(4)
       expect(n).toBeLessThan({ 0.5: 560, 0.7: 240, 0.9: 160 }[rate]!)
     }
+  })
+  it('plays the first set of a skill without a level at tier 2, unless Claude names another', () => {
+    const g = book(3), p = new Planner(g, new Rng(1)); g.s.skills.flash.level = null
+    expect(p.next(0)).toEqual({ skill: 'flash', tier: 2, review: false, by: 'planner' })
+    p.nudge.flash = 1; expect(p.tierFor('flash')).toBe(3); p.nudge.flash = 0
+    expect(p.request('flash', 1, 1)[0].tier).toBe(1)
+    expect(p.request('flash', undefined, 3)).toEqual(Array(3).fill({ skill: 'flash', tier: 2, review: false, by: 'claude' }))
+    expect([p.next(0), p.next(0), p.next(0)].map(s => s.skill)).toEqual(['flash', 'flash', 'flash'])
   })
   it('lets Claude plan within one tier, and limits questions', () => {
     const g = book(2), p = new Planner(g, new Rng(1))

@@ -454,7 +454,7 @@ export class Session {
     this.d.link.tell(`The diagnostic is over. Levels:\n${this.book.map()}\nNext: ${this.pending.skill} tier ${this.pending.tier}.`)
     if (await this.result({
       title: 'Your levels', score: `${this.book.percent}%`, pass: null, changes: [], map: this.book.map(this.pending.skill), next: this.upNext(),
-      facts: [`Each skill goes from 0 to 5.${this.d.link.never ? ' The last level needs the Claude tutor, so here 4 is the highest.' : ''} A question mark means nothing has measured it yet.`, 'A level goes up after two passes one tier above it, on different maps.'],
+      facts: [`Each skill goes from 0 to 5.${this.d.link.never ? ' The last level needs the Claude tutor, so here 4 is the highest.' : ''} A question mark means nothing has measured it yet: its first set will.`, 'A level goes up after two passes one tier above it, on different maps.'],
     }) === 'chat') await this.chat()
   }
 
@@ -469,12 +469,12 @@ export class Session {
     const r = await this.play(def, p.tier, final ? `Final assessment, ${this.book.finalLeft().length} to go` : `Set ${this.book.s.sets + 1}, tier ${p.tier}`, this.named === p)
     this.pending = this.named = null
     if (!r) return
-    const changes = this.book.record([{ skill: p.skill, tier: p.tier, layout: r.layout, pass: r.pass, review: p.review }], this.d.now())
+    const changes = this.book.record([{ skill: p.skill, tier: p.tier, layout: r.layout, pass: r.pass, share: r.share, review: p.review }], this.d.now())
     const over = final && !this.book.finalLeft().length
     if (!over) this.pending = this.next()
     this.tell(def, p.tier, p.review, r, changes, from)
     this.save()
-    sound.ui(changes.length ? 'level' : r.pass ? 'good' : 'bad')
+    sound.ui(!r.pass ? 'bad' : changes.length ? 'level' : 'good')
     const did = await this.result({
       title: def.title, score: r.score, pass: r.pass, facts: reasons(this.d.stage.whys), changes, map: changes.length ? this.book.map(p.skill) : null,
       next: over ? this.d.finalRound?.title ?? 'the result' : final ? `${this.upNext()}, ${this.book.finalLeft().length} to go` : this.upNext(), again: !final,
