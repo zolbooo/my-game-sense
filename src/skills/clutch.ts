@@ -598,10 +598,9 @@ export const clutch: SetDef = {
         const rep = holding ? await hold(s, map.plan, mine, holds[i >> 1], T, i, b) : await defuse(s, map.plan, map.rooms.find(r => r !== mine)!, mine, goes[i >> 1], T, i, b)
         if (!rep.why) { if (holding) held++; else defused++ }
         if (rep.won) b.won++
-        s.progress(i + 1, REPS, !rep.why, rep.why)
         // A tick for a lost round looks like a mistake without a word about it.
-        const lost = !rep.why && !rep.won
-        if (lost) s.tip?.(sim.player.alive ? holding ? 'Right decision, but he finished the defuse' : `Right decision, but the ${game.bombName} went off` : 'Right decision, lost the fight')
+        const lost = rep.why || rep.won ? '' : !sim.player.alive ? 'Right decision, lost the fight' : holding ? 'Right decision, but he finished the defuse' : `Right decision, but the ${game.bombName} went off`
+        s.progress(i + 1, REPS, !rep.why, rep.why || lost)
         // Whoever is left fights on until one of them is down or out of sight, and does not stand and wait for it.
         const stood = sim.time, seen = (): Actor[] => rep.men.filter(a => a.alive && inView(sim, a))
         await s.until(() => {
@@ -612,7 +611,6 @@ export const clutch: SetDef = {
         sim.actors = sim.actors.filter(a => !a.alive)
         if (lost) await s.wait(1.6); else if (sim.player.alive) await s.wait(0.4)
         await fallen(s)
-        if (lost) s.tip?.(null)
       }
     } finally { s.bomb(null); s.places?.(null) }
     const good = held + defused, half = REPS / 2, facts = [`Right decisions: holding ${held} of ${half}, defusing ${defused} of ${half}. A pass needs ${EACH} in each. Situations won: ${b.won} of ${REPS}, ${WINS} needed.`]

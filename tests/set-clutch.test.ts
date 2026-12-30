@@ -66,7 +66,7 @@ async function rounds(game: GameId, tier: number, seed: number, orders: Orders, 
     now.first ??= { open: !room.has([p.pos.x, p.pos.z]) || sight(sim.world, v3(bomb.x, s.game.eye, bomb.z), p, s.game).share > 0.12, after: now.tries.length }
   })
   sim.pilot = x => { if (!takes?.(x)) pilot(x) }
-  // During a round it says whether he is hidden, after it what became of it.
+  // It says whether he is hidden, and only during a round.
   s.tip = (say: string | null) => { if (say && hint().rep < out.length) out[out.length - 1].tip = say }
   const bomb = s.bomb.bind(s)
   s.bomb = b => { if (b && hint().rep === out.length) now.boom = b.left < 0.02 && b.defuse === null; bomb(b) }
@@ -151,7 +151,7 @@ describe('clutch says what it counts', () => {
         // Before the first defuse, fake or real.
         if (r.role !== 'hold' || !r.first || r.first.after) continue
         if (r.first.open) { seen.open++; expect(r.why).toMatch(/^You (were not hidden, so the fight began before he really defused|left the room to meet him instead of hiding in it)$/) }
-        else if (!r.alive || !r.enemies) { seen.hidden++; expect(r.why).toBe('') }
+        else if (!r.alive || !r.enemies) { seen.hidden++; expect(r.ok, r.why).toBe(true) }
       }
       expect(seen.open).toBeGreaterThan(10)
       expect(seen.hidden).toBeGreaterThan(10)
@@ -305,7 +305,7 @@ describe('clutch says what it counts', () => {
       expect(straight.filter(r => r.marks.at(-1)!.filter(x => x.state === 'seen').length === 1).length).toBeGreaterThan(0)
     })
 
-    it(`${game}: every cross is a short sentence, and a tick for a lost round says so`, async () => {
+    it(`${game}: every cross is a short sentence, and a tick for a lost round says so in the same place`, async () => {
       let lost = 0
       for (const orders of [best(4), clutch.rookie, ...Object.values(clutch.lazy)]) for (const t of [3, 5]) for (const r of await many(game, t, 2, orders)) {
         if (!r.ok) {
@@ -313,8 +313,9 @@ describe('clutch says what it counts', () => {
           expect(r.why.split(' ').length, r.why).toBeLessThanOrEqual(14)
           if (game === 'val') expect(r.why).not.toContain('bomb')
         }
-        if (r.ok && !r.alive) { lost++; expect(r.tip).toBe('Right decision, lost the fight') }
-        if (!r.ok) expect(r.tip).toBe('')
+        if (r.ok && !r.alive) { lost++; expect(r.why).toBe('Right decision, lost the fight') }
+        if (r.ok && r.alive) expect(r.why).toMatch(r.role === 'hold' ? /^(Right decision, but he finished the defuse)?$/ : /^(Right decision, but the (bomb|spike) went off)?$/)
+        expect(r.tip, 'nothing under the clock once the round is over').toBe('')
       }
       expect(lost).toBeGreaterThan(0)
     })
