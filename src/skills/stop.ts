@@ -17,6 +17,8 @@ const BAR = 14
 const BLOCK = 4
 /** Seconds to get behind a block again after a crossing, and for a whole crossing. */
 const BACK = 4, WHOLE = 9
+/** Share of run speed that counts as running. A walk is 0.6 in Valorant, and one key held along the block or the wall behind him leaves 0.63. */
+const RUN = 0.62
 /** Distance to the enemy, how sharp he is, and seconds allowed from leaving run speed to the first bullet. */
 const TIERS = [
   { near: 8, far: 11, level: 0, cap: 9 },
@@ -88,9 +90,9 @@ export const stop: SetDef = {
       /** The first bullet from the gap. One fired behind a block says nothing. */
       const first = (): ShotRec | undefined => sim.tele.shots.find((x, k) => k >= from && Math.abs(x.from.x) <= gap / 2 + 1.25)
       s.clock?.({ label: 'Cross', of: WHOLE, left: () => WHOLE - (sim.time - begin) })
-      s.clock?.({ label: 'Shoot', near: true, of: cap, left: () => (fastAt < 0 || sim.speedFrac >= 0.8 || first() ? cap : cap - (sim.time - fastAt)) })
+      s.clock?.({ label: 'Shoot', near: true, of: cap, left: () => (fastAt < 0 || sim.speedFrac >= RUN || first() ? cap : cap - (sim.time - fastAt)) })
       const end = await duel(s, [bot], WHOLE, () => {
-        if (!first()) fastAt = hidden() ? -9 : sim.speedFrac >= 0.8 ? sim.time : fastAt
+        if (!first()) fastAt = hidden() ? -9 : sim.speedFrac >= RUN ? sim.time : fastAt
         return dir * sim.player.pos.x > gap / 2 + 1.25 && !inSight(bot)
       })
       const shot = first(), after = shot ? shot.t - fastAt : 9, timeUp = sim.time - begin >= WHOLE - 0.1

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { headOf, sight } from '../src/core/body'
 import type { GameId } from '../src/core/profile'
-import { DEG, v3, wrap, yawTo } from '../src/core/vec'
+import { DEG, pitchTo, v3, wrap, yawTo } from '../src/core/vec'
 import { stop } from '../src/skills/stop'
 import { Hands } from '../src/stage/hands'
 import { HeadlessStage } from '../src/stage/headless'
@@ -87,6 +87,35 @@ describe('stop', () => {
       }
       for (const [how, n] of Object.entries(put)) expect(n, how).toBeGreaterThan(3)
       expect(sides.size, 'sides').toBe(2)
+    })
+
+    it(`stop ${game}: one key held from where the set puts him is running, also along the block or the wall`, async () => {
+      for (const key of ['fwd', 'side'] as const) {
+        let held = 0, bar = 0, won = 0
+        for (const seed of [9001, 9002, 9003]) {
+          const own = new Set<number>()
+          let was: HeadlessStage['sim']['player'] | null = null, end = Infinity, down = false
+          const { s } = await cross(game, 3, seed, (sim, h, hands) => {
+            if (sim.player !== was) { was = sim.player; own.add(h.rep); end = Infinity }
+            down = false
+            if (!own.has(h.rep) || !sim.actors.some(a => a.alive)) return false
+            const foe = hands.enemies(sim)[0]
+            if (foe) end = Math.min(end, sim.time + 0.2)
+            down = sim.time < end
+            hands.still(sim)
+            // The mouse rests until he lets go. His bullet leaves 0.3 s after that, and the limit is 0.5 s.
+            if (down) sim.input[key] = key === 'fwd' ? 1 : h.dir
+            else if (foe) {
+              const eye = sim.eye(1), head = headOf(foe, sim.profile)
+              sim.look(wrap(yawTo(eye, head) - sim.player.yaw), pitchTo(eye, head) - sim.player.pitch)
+              if (sim.time > end + 0.3 && sim.time - sim.weapon.lastAt > 0.25) hands.tap(sim)
+            }
+            return true
+          }, (_s, _h, near) => { if (down) { held++; if (near && near.left() < near.of) bar++ } })
+          for (const i of own) { expect(s.whys[i], `${key}, crossing ${i + 1}`).not.toMatch(/^Too slow/); if (s.reps[i]) won++ }
+        }
+        expect(bar, `${key}: steps with the bar while the key was down, of ${held}`).toBe(0); expect(won, `${key}: ticks`).toBeGreaterThan(10)
+      }
     })
 
     it(`stop ${game}: nobody appears in view of someone who stands back from the block`, async () => {
