@@ -195,9 +195,23 @@ describe('clutch says what it counts', () => {
         const s = new HeadlessStage(game, 1000 * t + i * 17 + 1)
         s.sim.trigger = () => undefined; s.sim.pilot = clutch.pilot(best(t), s, t)
         const r = await clutch.run(s, t), won = Number(/Situations won: (\d+)/.exec(r.facts[0])![1])
-        if (r.pass) { pass++; expect(won).toBeGreaterThanOrEqual(3) } else if (Number(r.score[0]) >= 6) expect(r.score, 'the score says what was missing').toMatch(/^[678] of 8, only \d (won|of 4 (holding|defusing)) \(3\u00a0needed\)$/)
+        if (r.pass) { pass++; expect(won).toBeGreaterThanOrEqual(3) }
       }
       expect(pass, 'sets passed, of 24').toBeLessThanOrEqual(5)
+    })
+
+    it(`${game}: the score names what was missing, whatever the total is`, async () => {
+      const seen = new Set<string>()
+      for (const [orders, shoots] of [[best(3), false], ...[best(3), clutch.rookie, ...Object.values(clutch.lazy)].map(o => [o, true] as const)] as const) for (const t of [3, 5]) for (let i = 0; i < 4; i++) {
+        const s = new HeadlessStage(game, 1000 * t + i * 17 + 1)
+        if (!shoots) s.sim.trigger = () => undefined
+        s.sim.pilot = clutch.pilot(orders, s, t)
+        const r = await clutch.run(s, t), [, held, defused, won] = /holding (\d) of 4, defusing (\d) of 4\..* Situations won: (\d)/.exec(r.facts[0])!.map(Number)
+        const but = held < 3 && defused < 3 ? ', 3 in each role needed' : held < 3 ? `, only ${held} of 4 holding (3\u00a0needed)` : defused < 3 ? `, only ${defused} of 4 defusing (3\u00a0needed)` : won < 3 ? `, only ${won} won (3\u00a0needed)` : ''
+        expect(r.score).toBe(`${held + defused} of 8${but}`); expect(r.pass).toBe(!but)
+        seen.add(but.replace(/only \d/, ''))
+      }
+      expect(seen.size, 'one role short, the other, both, rounds won, nothing').toBe(5)
     })
 
     it(`${game}: whoever waits in a corner is there as soon as the corner is on the screen`, async () => {

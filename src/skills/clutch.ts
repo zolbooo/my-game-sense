@@ -616,8 +616,8 @@ export const clutch: SetDef = {
       }
     } finally { s.bomb(null); s.places?.(null) }
     const good = held + defused, half = REPS / 2, facts = [`Right decisions: holding ${held} of ${half}, defusing ${defused} of ${half}. A pass needs ${EACH} in each. Situations won: ${b.won} of ${REPS}, ${WINS} needed.`]
-    // Enough ticks can still be too few in one role, or too few rounds won.
-    const but = held < EACH ? `, only ${held} of ${half} holding (${EACH}\u00a0needed)` : defused < EACH ? `, only ${defused} of ${half} defusing (${EACH}\u00a0needed)` : b.won < WINS ? `, only ${b.won} won (${WINS}\u00a0needed)` : ''
+    // The card asks for some in each role and for rounds won, so the total alone says nothing.
+    const but = held < EACH && defused < EACH ? `, ${EACH} in each role needed` : held < EACH ? `, only ${held} of ${half} holding (${EACH}\u00a0needed)` : defused < EACH ? `, only ${defused} of ${half} defusing (${EACH}\u00a0needed)` : b.won < WINS ? `, only ${b.won} won (${WINS}\u00a0needed)` : ''
     if (b.met) facts.push(`Holding: in ${b.met} of ${half} the fight began in the open, in sight of the ${game.bombName} or outside the room, before the real defuse.`)
     if (b.tapped) facts.push(`Holding: came out on a fake defuse in ${b.tapped} of ${b.taps}. A fake lasted under ${FAKE} s, and he was waiting after it.`)
     if (b.late) facts.push(`Holding: in ${b.late} there was no time for a real defuse, only fakes; came out in ${b.lateOut} of them.`)
@@ -632,7 +632,7 @@ export const clutch: SetDef = {
     if (b.saves) facts.push(`No time left to defuse in ${b.saves}; stayed out in ${b.saved}.`)
     const part = (a: boolean[]): number => a.filter(Boolean).length / a.length
     return {
-      pass: !but, score: `${good} of ${REPS}${good < 2 * EACH ? '' : but}`, share: good / REPS, layout: name, facts,
+      pass: !but, score: `${good} of ${REPS}${but}`, share: good / REPS, layout: name, facts,
       also: { ...(b.sound.length ? { sound: part(b.sound) } : {}), ...(b.timing.length ? { timing: part(b.timing) } : {}) },
     }
   },
