@@ -63,7 +63,8 @@ export class Sound implements SoundApi {
       this.bank.set(name, takes.map(d => { const b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d, 0); return b }))
     }
     this.world = c.createGain(); this.menu = c.createGain(); this.out = c.createGain()
-    this.ears = new BiquadFilterNode(c, { type: 'lowpass', Q: -3, frequency: c.sampleRate / 2 }); this.ring = new GainNode(c, { gain: 0 })
+    // Always two channels. The player's own sounds are mono, the world's are stereo, and Chrome empties a filter when that changes, which is a jump in the sound.
+    this.ears = new BiquadFilterNode(c, { type: 'lowpass', Q: -3, frequency: c.sampleRate / 2, channelCount: 2, channelCountMode: 'explicit' }); this.ring = new GainNode(c, { gain: 0 })
     this.ears.connect(this.world); this.ring.connect(this.world)
     // Chrome moves a filter only while something plays through it. So the ringing also runs through the ears, at no volume, or they would open during the next sound instead of before it.
     this.ring.connect(new GainNode(c, { gain: 0 })).connect(this.ears)

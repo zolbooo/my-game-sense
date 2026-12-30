@@ -22,7 +22,7 @@ class Param {
 class Part {
   to: Part[] = []
   gain: Param; frequency: Param
-  constructor(_: unknown, readonly o: { gain?: number; frequency?: number; positionX?: number; positionZ?: number; loop?: boolean; playbackRate?: number; buffer?: Float32Array & { duration: number } } = {}) { this.gain = new Param(o.gain ?? 1); this.frequency = new Param(o.frequency ?? 0) }
+  constructor(_: unknown, readonly o: { gain?: number; frequency?: number; positionX?: number; positionZ?: number; loop?: boolean; playbackRate?: number; channelCountMode?: string; buffer?: Float32Array & { duration: number } } = {}) { this.gain = new Param(o.gain ?? 1); this.frequency = new Param(o.frequency ?? 0) }
   connect(p: Part): Part { this.to.push(p); return p }
   disconnect(): void { this.to = [] }
 }
@@ -176,6 +176,11 @@ describe('a blind player', () => {
     blind(r.sim, 9, 1); later(r, 1)
     r.sound.duck(true); r.sim.player.blind = null; run(1); r.sound.duck(false)
     expect(tone(r, shot)).toBeGreaterThan(clear * 0.99)
+  })
+  it('hears no jump between his own sounds, which are mono, and those of the world, which are stereo', () => {
+    // Chrome empties a filter when its number of channels changes, so one that both go through needs a fixed number.
+    const { send } = rig(), [own] = send(shot), [his] = send(flash('pop'))
+    for (const p of way(own).filter(p => p.o.frequency !== undefined && way(his).includes(p))) expect(p.o.channelCountMode).toBe('explicit')
   })
   it('hears no ringing in a pause, and the rest of it afterwards', () => {
     const r = rig()
