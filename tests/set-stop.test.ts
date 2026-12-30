@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { headOf, sight } from '../src/core/body'
-import type { GameId } from '../src/core/profile'
+import { PROFILES, type GameId } from '../src/core/profile'
 import { DEG, pitchTo, v3, wrap, yawTo } from '../src/core/vec'
 import { stop } from '../src/skills/stop'
 import { Hands } from '../src/stage/hands'
@@ -35,6 +35,13 @@ describe('stop', () => {
   fair(stop); feel(stop)
 
   for (const game of ['cs2', 'val'] as const) {
+    it(`stop ${game}: the card says what a tick needs besides the kill`, () => {
+      for (const tier of [1, 2, 3, 4, 5]) {
+        const card = `${stop.brief} ${stop.limit!(tier, PROFILES[game])}`
+        for (const x of ['Run from block to block', 'Stop before you shoot.', 'before he kills you', 'your first bullet has to leave within', 'over in 9 s', 'Pass: 14 of 20.']) expect(card, `tier ${tier}`).toContain(x)
+      }
+    })
+
     it(`stop ${game}: the bar never runs behind a block, and a bullet fired there changes nothing`, async () => {
       for (const shoots of [false, true]) {
         let bar = 0, inGap = 0
