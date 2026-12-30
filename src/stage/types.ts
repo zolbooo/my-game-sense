@@ -97,7 +97,7 @@ export interface SetDef {
   title: string
   /** One sentence on what to do. Rules of the set, never technique. */
   brief: string
-  /** Every time limit in the set, in plain words, shown before it starts. Null when there is none at that tier. */
+  /** The time limits of the set, in plain words, shown before it starts. One that hardly ever decides may be left to its clock. Null when there is none at that tier. */
   limit?(tier: number, game: GameProfile): string | null
   /** For Claude: what it measures and what a pass takes, and what the usual failures look like in the facts. */
   about: string
