@@ -512,6 +512,19 @@ describe('session', () => {
     const r = rig({ saved: { taughtAt: 99 } }); await r.until(() => r.results.length >= 2)
     expect(r.results.slice(0, 2).map(v => [v.title.slice(0, 2), !!v.again])).toEqual([['Yo', false], ['T-', true]])
   })
+  it('a skill that waits while a set is played again still gets its two sets', async () => {
+    const order = async (...again: number[]): Promise<SkillId[]> => {
+      let n = 0
+      const r = rig({ saved: { book: at(2) }, on: { result: async () => (again.includes(++n) ? 'again' : 'next') } })
+      await r.until(() => r.saved.past.length >= 8)
+      return r.saved.past.slice(0, 8).map(p => p.skill)
+    }
+    const plain = await order(), [a, , b, , c, , d] = plain
+    expect(plain).toEqual([a, a, b, b, c, c, d, d]); expect(new Set(plain).size).toBe(4)
+    expect(await order(1)).toEqual([a, a, a, b, b, c, c, d])
+    expect(await order(2)).toEqual([a, a, a, b, b, c, c, d])
+    expect(await order(2, 3)).toEqual([a, a, a, a, b, b, c, c])
+  })
   it('gives the tutor one whole set to use the advice', async () => {
     let left = false
     const r = rig({ saved: { book: at(3, { stop: 4 }) }, on: { write: async () => 'Stop first.', pause: async () => ({ do: left ? 'resume' : 'settings' }), settings: async s => { left = true; return { ...s, game: 'val' } } } })

@@ -481,7 +481,7 @@ export class Session {
     })
     if (did === 'chat') { await this.chat(p.skill); return }
     if (did === 'again') {
-      if (this.pending && !this.pending.review) this.planner.queue.unshift(this.pending)
+      if (this.pending && !this.pending.review) this.planner.back(this.pending)
       this.pending = { skill: p.skill, tier: p.tier, review: false, by: 'planner' }
     }
     this.named = this.pending

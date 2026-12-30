@@ -61,6 +61,9 @@ export class Planner {
     return p
   }
 
+  /** The set from next() has to wait for another one. It is counted when it comes again. */
+  back(p: PlannedSet): void { this.queue.unshift(p); this.run-- }
+
   /** Lowest level first, switching between Hands and Head so neither gets dull. */
   private pickFocus(): SkillId {
     const was = this.last ? SKILLS[this.last].branch : null
