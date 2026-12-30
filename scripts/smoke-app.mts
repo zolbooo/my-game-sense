@@ -70,12 +70,22 @@ async function cards(): Promise<void> {
     await p.keyboard.press('Space'); await pause(700); await p.keyboard.down('KeyD'); await p.keyboard.press('Space')
     await p.waitForFunction('__game.stage.live && __game.stage.sim.time > 0.05'); await q('(() => { window.__from = { ...__game.stage.sim.player.pos } })()'); await pause(600)
     const went = await q<number>('Math.hypot(__game.stage.sim.player.pos.x - __from.x, __game.stage.sim.player.pos.z - __from.z)'); check('a key held since the card counts', went > 0.5, went.toFixed(2)); await p.keyboard.up('KeyD')
-    // All that a set may have on the screen at one time: its marks, a count, the tutor's line and a few words about a tick.
-    await q(`(() => { const h = __game.ui.hud; h.progress(1, 20, [true], 'Won, but your first bullet missed the head'); h.tip('First bullets on the head: 0 (10 needed)'); h.cue('One thing to compare. '.repeat(6)) })()`)
-    const rows = await q<[number, number][]>('[...document.querySelectorAll(".gs-reps, .gs-tip, .gs-cue, .gs-why")].map(e => e.getBoundingClientRect()).map(r => [Math.round(r.top), Math.round(r.bottom)]).sort((a, b) => a[0] - b[0])')
-    check('no message covers another', rows.every(([top, end], i) => end > top && (!i || top >= rows[i - 1][1])), rows.map(r => r.join(' to ')).join(', '))
+    // All that a set may have on the screen at one time, while the tutor works and a line of theirs is up.
+    for (const [width, height] of [[1440, 900], [1280, 720]]) {
+      await p.setViewportSize({ width, height })
+      const { n, over, moved } = await q<{ n: number; over: string[]; moved: number }>(`(() => {
+        const h = __game.ui.hud, line = document.querySelector('.gs-cue'), left = () => 1
+        h.progress(1, 20, [true], 'Won, but your first bullet missed the head'); h.recap('You hit his body, not his head. He was 12 m away.'); h.clock({ label: 'Team-mate goes in, at the latest in', of: 2, left }); h.clock({ label: 'Kill the one who shot them', near: true, of: 2, left })
+        h.tip('12.4 m to your team-mate, too close (2 to 6)'); h.tutor('thinking', 'Reconnecting to the tutor'); h.cue('One thing to compare. '.repeat(6))
+        const all = [...document.querySelectorAll('.gs-hud .gs-tape')].filter(e => e.offsetParent).map(e => [e.className.replace(/gs-tape|gs-/g, '').trim(), e.getBoundingClientRect()])
+        const over = all.flatMap(([a, r], i) => all.slice(i + 1).filter(([, s]) => r.left < s.right && s.left < r.right && r.top < s.bottom && s.top < r.bottom).map(([b]) => a + ' and ' + b)), top = line.getBoundingClientRect().top
+        h.tip(null); return { n: all.length, over, moved: line.getBoundingClientRect().top - top }
+      })()`)
+      check(`no message covers another at ${width}x${height}`, n >= 10 && !over.length, `${n} messages${over.map(x => `, ${x}`).join('')}`)
+      check('the line of the tutor stays where it is', moved === 0, `${moved} px`)
+    }
     check('words about a tick stand beside a tick', await q<string>('document.querySelector(".gs-why path")?.getAttribute("d")') === TICK_MARK)
-    await q('(() => { const h = __game.ui.hud; h.progress(0, 0, []); h.tip(null); h.cue(null) })()')
+    await q('(() => { const h = __game.ui.hud; h.progress(0, 0, []); h.recap(null); h.tutor("off"); h.cue(null) })()')
     const note = (): Promise<boolean> => p.locator('.gs-tutor').isVisible(); check('that there is no tutor stays off the game', !await note())
     await q('document.exitPointerLock()'); await pause(40); await p.keyboard.press('KeyG'); await pause(300); check('a card says so', await note())
     check('a key meant for the game does not leave the set', await title() === 'Paused' && await q('!!__game.session.playing')); check('the map fits in a pause', await whole())

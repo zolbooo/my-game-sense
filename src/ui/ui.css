@@ -140,16 +140,17 @@
 .gs-reps :is(.gs-todo, .gs-now, .gs-done)::before { content: ""; width: 2px; height: .4em; background: var(--soft); }
 .gs-reps .gs-now::before { height: 1em; background: var(--mark); width: 3px; }
 .gs-reps .gs-done::before { width: .5em; height: 2px; }
-.gs-cue { top: 15%; font-size: 1.3em; }
 /* Under the crosshair and its ring of arrows. One column, so that no message covers another. */
 .gs-below { top: calc(50% + 140px); bottom: 4.6em; display: flex; flex-direction: column; align-items: center; gap: .4em; }
 .gs-why { font-weight: 600; }
 .gs-room { top: 1.2em; padding: .7em 1.1em; }
-.gs :is(.gs-cue, .gs-below, .gs-room) { left: 50%; transform: translateX(-50%); }
-.gs :is(.gs-cue, .gs-why, .gs-recap, .gs-room) { width: max-content; max-width: min(50ch, 88vw); text-align: center; text-wrap: pretty; }
+.gs :is(.gs-below, .gs-room) { left: 50%; transform: translateX(-50%); }
+.gs :is(.gs-why, .gs-recap, .gs-room) { width: max-content; text-align: center; text-wrap: pretty; }
 .gs :is(.gs-why, .gs-recap) { max-width: min(64ch, 88vw); }
 .gs :is(.gs-room, .gs-room p) { max-width: 88vw; }
 .gs .gs-tutor { top: 1.2em; right: 1.8em; max-width: 24ch; font-size: .9em; }
+/* The tutor's line stays at the side: in the middle a set puts up lines of its own and takes them away while this one is read. */
+.gs .gs-cue { top: 15%; right: 1.38em; width: max-content; max-width: min(34ch, 50vw - 12.7em); font-size: 1.3em; text-wrap: pretty; }
 .gs-hurts { left: 50%; top: 50%; }
 .gs-hit { left: 50%; top: 50%; }
 .gs :is(.gs-hit, .gs-hurts) svg { position: absolute; translate: -50% -50%; }
