@@ -163,7 +163,8 @@ export class Sound implements SoundApi {
     const t = this.c.currentTime, top = this.c.sampleRate / 2
     // Not at once: the crack of the flash itself has to come through.
     this.ears.frequency.setTargetAtTime(top * (DULL / top) ** white, t, 0.06)
-    this.ring.gain.setTargetAtTime(RING * white ** 2, t, 0.06)
+    // Half a second after the last frame it ends by itself. A tab in the background draws none, and the rookie's clip does not pause there.
+    this.ring.gain.cancelScheduledValues(t).setTargetAtTime(RING * white ** 2, t, 0.06).setTargetAtTime(0, t + 0.5, 0.06)
     if (white) this.ringing ??= this.play('ring', { gain: 1, loop: true }, this.ring)
     else { this.ringing?.stop(t + 0.4); this.ringing = null }
   }

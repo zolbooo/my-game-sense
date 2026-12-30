@@ -14,6 +14,7 @@ class Param {
   private plan: [to: number, at: number, tau: number][] = []
   constructor(public value: number) {}
   setTargetAtTime(...p: [number, number, number]): this { this.plan.push(p); return this }
+  cancelScheduledValues(t: number): this { this.plan = this.plan.filter(p => p[1] < t); return this }
   run(end: number): void {
     this.plan.forEach(([to, at, tau], i) => { const sec = Math.min(end, this.plan[i + 1]?.[1] ?? end) - Math.max(clock, at); if (sec > 0) this.value = to + (this.value - to) * Math.exp(-sec / tau) })
   }
@@ -182,6 +183,13 @@ describe('a blind player', () => {
     r.sound.duck(true); run(0.5); expect(rings()).toHaveLength(0)
     later(r, 0); later(r, 0); expect(rings()).toHaveLength(0)
     r.sound.duck(false); later(r, 0); expect(rings()).toHaveLength(1)
+  })
+  it('hears none from a tab in the background, which draws no frames, and the rest of it when he is back', () => {
+    const r = rig(), level = (): number => Math.max(0, ...rings().map(share))
+    blind(r.sim, 1, 2); later(r, 0.5)
+    const full = level()
+    run(1); expect(level()).toBeLessThan(full / 100)
+    later(r, 0.3); expect(level()).toBeGreaterThan(full * 0.9)
   })
   it('hears none once he is dead', () => {
     const r = rig()
