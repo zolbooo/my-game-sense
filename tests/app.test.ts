@@ -343,20 +343,22 @@ describe('session', () => {
     expect(first).toBe('ready T-stop | Set 1 of 5. These sets are hard on purpose, to find your level. Losing most fights is normal, and 6 failed tries in a row end a set.')
     expect(rest.map(l => l.split(' | ')[1])).toEqual([2, 3, 4, 5].map(n => `Set ${n} of 5. Your levels come after the last one`))
   })
-  it('the first card offers the tutorial that its set needs, until it was done or passed over', async () => {
-    const play = async (first: boolean | 'learn', leaves = false): Promise<{ ran: number; cards: string[] }> => {
+  it('the first card offers the tutorial that its set needs, until it was done or the set was played without it', async () => {
+    const play = async (first: boolean | 'learn', out?: 'leave' | 'settings'): Promise<{ ran: number; cards: string[] }> => {
       let ran = 0
       const cards: string[] = [], l = { id: 'x', skill: 'stop' as const, title: 'Stopping', brief: 'Do it.', pilot: () => nothing, run: async (s: Stage) => { ran++; s.load([], v3(), 0); await s.wait(0.2) } }
-      const r = rig({ sets: { stop: quick('stop', () => false) }, lessons: [l], on: { pause: async () => ({ do: 'leave' }), ready: async o => { cards.push(o.title + (o.learn ? ` + ${o.learn}` : '')); return cards.length === 1 ? first : true } } })
-      if (leaves) { await r.until(() => ran === 1 && r.stage.running); await r.s.lost() }
+      const r = rig({ sets: { stop: quick('stop', () => false) }, lessons: [l], on: { pause: async () => ({ do: out! }), settings: async s => ({ ...s, game: 'val' }), ready: async o => { cards.push(o.title + (o.learn ? ` + ${o.learn}` : '')); return cards.length === 1 ? first : true } } })
+      if (out) { await r.until(() => ran === (first === 'learn' ? 1 : 0) && r.stage.running); await r.s.lost() }
       await r.until(() => r.results.length >= 3)
       return { ran, cards }
     }
     // It starts at once and comes back to the same card. The last card is the first one after the opening, at a lower tier.
     expect(await play('learn')).toEqual({ ran: 1, cards: ['T-stop + Stopping tutorial', 'T-stop', 'T-stop'] })
     expect(await play(true)).toEqual({ ran: 0, cards: ['T-stop + Stopping tutorial', 'T-stop'] })
-    // Leaving it half way is neither.
-    expect(await play('learn', true)).toEqual({ ran: 1, cards: ['T-stop + Stopping tutorial', 'T-stop + Stopping tutorial', 'T-stop'] })
+    // Leaving the tutorial half way is neither. The same goes for the set: a click beside the button starts it, and so does someone who has the wrong game.
+    const twice = ['T-stop + Stopping tutorial', 'T-stop + Stopping tutorial', 'T-stop']
+    expect(await play('learn', 'leave')).toEqual({ ran: 1, cards: twice })
+    for (const out of ['leave', 'settings'] as const) expect(await play(true, out), out).toEqual({ ran: 0, cards: twice })
   })
   it('a set of the opening ends after six failed tries in a row and counts with what was won, a later one does not', async () => {
     const played: Partial<Record<SkillId, number>> = {}

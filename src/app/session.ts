@@ -183,12 +183,8 @@ export class Session {
       const l = skill && this.lesson(skill), did = await this.d.ui.ready(l ? { ...card, learn: `${l.title} tutorial` } : card)
       if (l && did === 'learn') await this.learn(l, true)
       else if (!did) await this.menu()
-      else if (!(await this.d.mouse.lock())) this.refused()
-      else {
-        // Whoever starts without it has turned it down.
-        if (l) { this.saved.lessons.push(l.id); this.save() }
-        return
-      }
+      else if (await this.d.mouse.lock()) return
+      else this.refused()
     }
   }
   /** A card the player may turn down. */
@@ -446,6 +442,9 @@ export class Session {
       const r = await this.play(def, DIAGNOSTIC_TIER, `Set ${n} of ${n - 1 + left().length}. ${say}`)
       if (!r) { broken.add(id); continue }
       saved.probes.push({ skill: id, share: r.share, also: r.also ?? {} })
+      // Whoever has played the set without its tutorial has turned that down. Start alone does not say so: any click on the card is a Start.
+      const l = this.lesson(id)
+      if (l) saved.lessons.push(l.id)
       this.tell(def, DIAGNOSTIC_TIER, false, r, [], from)
       this.save()
     }
